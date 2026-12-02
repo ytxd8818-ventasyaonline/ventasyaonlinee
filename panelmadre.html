@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ventasya.online • Panel Maestro Multi-Tenant</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <!-- Tailwind CSS -->
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <!-- Lucide Icons -->
+  <script src="/assets/lucide.js"></script>
+  <!-- Supabase JS v2 -->
+  <script src="/assets/supabase.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #070b10;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Evitar zoom automático en inputs en móviles iOS/Android */
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex flex-col antialiased selection:bg-[#18c8ff] selection:text-[#070b10]">
+
+  <!-- =====================================================================
+       1. PANTALLA DE INICIO DE SESIÓN DEL SUPER ADMIN
+       ===================================================================== -->
+  <div id="superadmin-login-screen" class="min-h-screen w-full flex items-center justify-center px-4 py-8 bg-[radial-gradient(circle_at_top,_rgba(24,200,255,0.14)_0%,_#070b10_55%)]">
+    <div class="w-full max-w-md bg-[#111921] border border-[#1e293b] rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
+      <div class="flex flex-col items-center text-center space-y-2.5">
+        <div class="w-16 h-16 rounded-2xl bg-[#070b10] border border-[#18c8ff]/50 flex items-center justify-center shadow-neon">
+          <i data-lucide="shield-check" class="w-8 h-8 text-[#18c8ff]"></i>
+        </div>
+        <div class="space-y-1.5">
+          <span class="inline-block px-3 py-1 rounded-full bg-[#18c8ff]/15 border border-[#18c8ff]/40 text-[#18c8ff] text-[11px] font-extrabold uppercase tracking-widest">
+            Control Maestro SaaS
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            Super Admin Pro
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Gestiona planes, vencimientos y el acceso de tus clientes.
+          </p>
+        </div>
+      </div>
+
+      <form onsubmit="handleSuperAdminLogin(event)" class="space-y-4">
+        <div>
+          <label for="sa-login-email" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Correo del Super Admin
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+            </div>
+            <input
+              type="email"
+              id="sa-login-email"
+              required
+              autocomplete="username"
+              placeholder="admin@ventasya.online"
+              class="w-full min-h-[46px] bg-[#070b10] text-white placeholder-slate-500 text-sm rounded-xl pl-10 pr-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] focus:ring-1 focus:ring-[#18c8ff]/40"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="sa-login-password" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Contraseña maestra
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </div>
+            <input
+              type="password"
+              id="sa-login-password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+              class="w-full min-h-[46px] bg-[#070b10] text-white placeholder-slate-500 text-sm rounded-xl pl-10 pr-12 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] focus:ring-1 focus:ring-[#18c8ff]/40"
+            />
+            <button
+              type="button"
+              onclick="toggleLoginPasswordVisibility()"
+              aria-label="Mostrar u ocultar contraseña"
+              class="absolute inset-y-0 right-0 px-3.5 min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+            >
+              <i id="sa-login-eye-icon" data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <p id="sa-login-error" class="hidden text-xs font-semibold text-red-400 bg-red-950/40 border border-red-500/40 rounded-xl px-3.5 py-3 leading-relaxed">
+          Credenciales incorrectas o cuenta sin permisos de Super Admin.
+        </p>
+
+        <button
+          type="submit"
+          class="w-full min-h-[48px] py-3.5 px-5 rounded-2xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#070b10] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-neon active:scale-[0.98] transition-all cursor-pointer"
+        >
+          <i data-lucide="log-in" class="w-5 h-5 shrink-0"></i>
+          <span>Ingresar al Panel Maestro</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. DASHBOARD PRINCIPAL DEL SUPER ADMIN
+       ===================================================================== -->
+  <div id="superadmin-dashboard" class="hidden min-h-screen w-full flex flex-col">
+
+    <!-- Barra Superior -->
+    <header class="sticky top-0 z-40 w-full bg-[#070b10]/95 backdrop-blur-md border-b border-[#1e293b]">
+      <div class="max-w-7xl w-full mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="logo.png" alt="ventasya.online logo" class="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-lg font-black text-white tracking-tight truncate">
+                ventasya<span class="text-[#18c8ff]">.online</span>
+              </h1>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Multi-Tenant Activo
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">
+              Planes, vencimientos y métricas globales
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="logoutSuperAdmin()"
+          class="min-h-[44px] px-3.5 sm:px-4 py-2.5 rounded-xl bg-red-950/40 hover:bg-red-900/50 text-red-400 border border-red-500/35 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer shrink-0"
+        >
+          <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+          <span>Cerrar Sesión</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-3.5" style="padding-bottom: 130px;">
+
+      <!-- =================================================================
+           SECCIÓN A: 4 TARJETAS DE KPIs DEL NEGOCIO SAAS
+           ================================================================= -->
+      <section aria-label="Métricas del negocio SaaS" data-view="clientes" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <!-- 1. Total Clientes / Activos -->
+        <div class="bg-[#111921] border border-[#1e293b] rounded-2xl p-3 sm:p-3.5 shadow-card flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 truncate">Total Clientes</p>
+            <p id="metric-total-tenants" class="text-xl sm:text-2xl font-black text-white mt-0.5 leading-tight">0</p>
+            <p id="metric-active-sub" class="text-[10px] sm:text-[11px] text-emerald-400 font-semibold mt-0.5 truncate">0 activos</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-[#18c8ff]/10 border border-[#18c8ff]/30 flex items-center justify-center text-[#18c8ff] shrink-0">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <!-- 2. Ingresos Mensuales (MRR) -->
+        <div class="bg-[#111921] border border-[#1e293b] rounded-2xl p-3 sm:p-3.5 shadow-card flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 truncate">Ingreso mensual estimado</p>
+            <p id="metric-mrr-amount" class="text-base sm:text-xl break-words font-black text-[#18c8ff] mt-0.5 leading-tight">—</p>
+            <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-0.5 truncate">Suscripciones activas</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <!-- 3. Por Vencer / Vencidos -->
+        <div class="bg-[#111921] border border-[#1e293b] rounded-2xl p-3 sm:p-3.5 shadow-card flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 truncate">Por Vencer / Vencidos</p>
+            <p id="metric-expiring-tenants" class="text-xl sm:text-2xl font-black text-amber-400 mt-0.5 leading-tight">0</p>
+            <p class="text-[10px] sm:text-[11px] text-amber-300/80 font-medium mt-0.5 truncate">Requieren renovación</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <!-- 4. Visitas / Clics WhatsApp Globales -->
+        <div class="bg-[#111921] border border-[#1e293b] rounded-2xl p-3 sm:p-3.5 shadow-card flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs font-semibold text-slate-400 truncate">Tráfico Global</p>
+            <p id="metric-global-visits" class="text-xl sm:text-2xl font-black text-white mt-0.5 leading-tight">0</p>
+            <p id="metric-global-wa" class="text-[10px] sm:text-[11px] text-[#25D366] font-bold mt-0.5 truncate">0 clics WhatsApp</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SECCIÓN B: FORMULARIO CREAR CLIENTE + DIRECTORIO DE CLIENTES
+           ================================================================= -->
+      <div class="grid grid-cols-1 gap-4">
+
+        <!-- COLUMNA IZQUIERDA: CREAR NUEVO CLIENTE SAAS -->
+        <section id="crear-cliente" data-view="crear-cliente" class="hidden bg-[#111921] border border-[#1e293b] rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-card space-y-4 min-w-0 scroll-mt-24">
+          <div class="flex items-center gap-3 border-b border-[#1e293b] pb-4">
+            <div class="w-10 h-10 rounded-xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff] shrink-0">
+              <i data-lucide="user-plus" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-extrabold text-white leading-tight">
+                Crear Nuevo Cliente
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                Asigna plan, tarifa mensual, vencimiento y credenciales de acceso.
+              </p>
+            </div>
+          </div>
+
+          <form id="create-tenant-form" onsubmit="handleCreateTenant(event)" class="space-y-4">
+            <!-- Nombre de la tienda -->
+            <div>
+              <label for="new-tenant-name" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Nombre de la Tienda *
+              </label>
+              <input
+                type="text"
+                id="new-tenant-name"
+                required
+                oninput="handleNewStoreNameInput(this.value)"
+                placeholder="Ej. TechZone Peru"
+                class="w-full min-h-[46px] bg-[#070b10] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+            </div>
+
+            <!-- Slug URL -->
+            <div>
+              <label for="new-tenant-slug" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Slug del Catálogo (URL) *
+              </label>
+              <div class="w-full min-h-[46px] flex items-center bg-[#070b10] border border-[#1e293b] rounded-xl focus-within:border-[#18c8ff] overflow-hidden">
+                <span class="pl-3.5 pr-1 text-xs text-slate-500 select-none shrink-0">?tienda=</span>
+                <input
+                  type="text"
+                  id="new-tenant-slug"
+                  required
+                  oninput="sanitizeSlugInput(this)"
+                  placeholder="techzone-peru"
+                  class="w-full min-w-0 bg-transparent text-[#18c8ff] font-bold placeholder-slate-500 text-sm pr-3 py-3 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <!-- Correo y Contraseña -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="new-tenant-email" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Correo de acceso *
+                </label>
+                <input
+                  type="email"
+                  id="new-tenant-email"
+                  required
+                  placeholder="cliente@tienda.com"
+                  class="w-full min-h-[46px] bg-[#070b10] text-white placeholder-slate-500 text-sm rounded-xl px-3.5 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                />
+              </div>
+
+              <div>
+                <label for="new-tenant-password" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Contraseña *
+                </label>
+                <div class="flex items-stretch gap-1.5">
+                  <input
+                    type="text"
+                    id="new-tenant-password"
+                    required
+                    placeholder="Mínimo 8 caracteres" minlength="8"
+                    class="w-full min-w-0 min-h-[46px] bg-[#070b10] text-white font-mono text-sm rounded-xl px-3 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                  />
+                  <button
+                    type="button"
+                    onclick="generatePasswordForInput('new-tenant-password')"
+                    title="Generar contraseña"
+                    class="min-h-[46px] px-3 rounded-xl bg-[#070b10] hover:bg-[#15202b] text-[#18c8ff] border border-[#18c8ff]/45 flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Plan (Básico vs Pro) -->
+            <div>
+              <label for="new-tenant-plan" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Plan de Suscripción *
+              </label>
+              <select
+                id="new-tenant-plan"
+                onchange="handleNewPlanChange(this.value)"
+                class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-3.5 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              >
+                <option value="basico">Plan Básico (S/ 5/mes) — Máximo 20 productos + Catálogo estándar</option>
+                <option value="pro" selected>Plan Pro (S/ 10/mes) — Productos ilimitados + Grupo WA + QR + Métricas</option>
+                <option value="pro_dominio">Plan Pro + Dominio (S/ 20/mes) — Todo Pro + Dominio .shop / .store</option>
+                <option value="basico_anual">Plan Básico Anual (S/ 48/año) — Máximo 20 productos</option>
+                <option value="pro_anual">Plan Pro Anual (S/ 96/año) — Ilimitado + Grupo WA + QR + Métricas</option>
+                <option value="pro_dominio_anual">Plan Pro + Dominio Anual (S/ 192/año) — Todo Pro + Dominio .shop / .store</option>
+                <option value="basico_permanente">Plan Básico Permanente (S/ 59 pago único) — Máximo 20 productos</option>
+                <option value="pro_permanente">Plan Pro Permanente (S/ 119 pago único) — Ilimitado + Grupo WA + QR</option>
+                <option value="pro_dominio_permanente">Plan Pro + Dominio Permanente (S/ 199 pago único) — Todo Pro + Dominio</option>
+              </select>
+            </div>
+
+            <!-- Tarifa Mensual + Moneda + Fecha de Vencimiento -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div class="sm:col-span-6">
+                <label for="new-tenant-fee" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Tarifa del plan *
+                </label>
+                <div class="flex items-stretch gap-1.5">
+                  <select
+                    id="new-tenant-currency"
+                    aria-label="Moneda"
+                    class="min-h-[46px] bg-[#070b10] text-[#18c8ff] font-extrabold text-sm rounded-xl px-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] shrink-0"
+                  >
+                    <option value="$">$</option>
+                    <option value="S/">S/</option>
+                  </select>
+                  <input
+                    type="number"
+                    id="new-tenant-fee"
+                    step="0.01"
+                    min="0"
+                    value="25"
+                    required
+                    class="w-full min-w-0 min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-3.5 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                  />
+                </div>
+              </div>
+
+              <div class="sm:col-span-6">
+                <label for="new-tenant-expires" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Vencimiento *
+                </label>
+                <input
+                  type="date"
+                  id="new-tenant-expires"
+                  required
+                  class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-3.5 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                />
+              </div>
+            </div>
+
+            <!-- WhatsApp y Estado -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div class="sm:col-span-7">
+                <label for="new-tenant-whatsapp" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  WhatsApp Tienda *
+                </label>
+                <input
+                  type="tel"
+                  id="new-tenant-whatsapp"
+                  required
+                  placeholder="51987654321"
+                  class="w-full min-h-[46px] bg-[#070b10] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                />
+              </div>
+
+              <div class="sm:col-span-5">
+                <label for="new-tenant-status" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Estado inicial
+                </label>
+                <select
+                  id="new-tenant-status"
+                  class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-3.5 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                >
+                  <option value="active">Activo</option>
+                  <option value="suspended">Suspendido</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <button
+                type="submit"
+                class="w-full min-h-[48px] py-3.5 px-5 rounded-2xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#070b10] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-neon active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <i data-lucide="plus-circle" class="w-5 h-5 shrink-0"></i>
+                <span>Crear Cuenta de Cliente</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- DIRECTORIO DE CLIENTES -->
+        <section id="clientes" data-view="clientes" class="bg-[#111921] border border-[#1e293b] rounded-3xl p-4 sm:p-6 shadow-card space-y-5 min-w-0 scroll-mt-24">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1e293b] pb-4">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base sm:text-lg font-extrabold text-white">
+                  Directorio de Clientes
+                </h2>
+                <span id="tenants-list-badge" class="px-2.5 py-0.5 rounded-full bg-[#18c8ff]/15 border border-[#18c8ff]/40 text-[#18c8ff] text-xs font-extrabold">
+                  0
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Renueva suscripciones, revisa el tráfico o comparte los datos de acceso por WhatsApp.
+              </p>
+            </div>
+          </div>
+
+          <!-- Buscador y Filtros Estratégicos -->
+          <div class="space-y-3">
+            <div class="relative w-full">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </div>
+              <input
+                type="text"
+                id="tenant-search-input"
+                oninput="handleTenantSearch(this.value)"
+                placeholder="Buscar por tienda, slug o correo..."
+                class="w-full min-h-[46px] bg-[#070b10] text-white placeholder-slate-500 text-sm rounded-xl pl-10 pr-11 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+              <button
+                type="button"
+                id="tenant-clear-search-btn"
+                onclick="clearTenantSearch()"
+                aria-label="Limpiar búsqueda"
+                class="hidden absolute inset-y-0 right-0 px-3 min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+              >
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Pills de Filtro -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              <button
+                type="button"
+                id="filter-btn-all"
+                onclick="setStatusFilter('all')"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shrink-0 bg-[#18c8ff] text-[#070b10] shadow-neon-sm cursor-pointer"
+              >
+                Todos
+              </button>
+              <button
+                type="button"
+                id="filter-btn-active"
+                onclick="setStatusFilter('active')"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 bg-[#070b10] text-slate-300 border border-[#1e293b] hover:border-[#18c8ff]/40 cursor-pointer"
+              >
+                Activos
+              </button>
+              <button
+                type="button"
+                id="filter-btn-expiring"
+                onclick="setStatusFilter('expiring')"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 bg-[#070b10] text-amber-300 border border-[#1e293b] hover:border-amber-400/50 cursor-pointer"
+              >
+                Por Vencer / Vencidos
+              </button>
+              <button
+                type="button"
+                id="filter-btn-suspended"
+                onclick="setStatusFilter('suspended')"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 bg-[#070b10] text-slate-300 border border-[#1e293b] hover:border-red-400/40 cursor-pointer"
+              >
+                Suspendidos
+              </button>
+              <button
+                type="button"
+                id="filter-btn-zerovisits"
+                onclick="setStatusFilter('zerovisits')"
+                class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 bg-[#070b10] text-sky-300 border border-[#1e293b] hover:border-sky-400/40 cursor-pointer"
+              >
+                0 Visitas
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista de Tarjetas de Clientes (1 por fila en PC y móvil) -->
+          <div id="tenants-list-container" class="grid grid-cols-1 gap-3"></div>
+
+          <!-- Estado Vacío -->
+          <div id="tenants-empty-state" class="hidden flex-col items-center justify-center py-12 text-center px-4">
+            <div class="w-14 h-14 rounded-2xl bg-[#070b10] border border-[#1e293b] flex items-center justify-center mb-3 text-slate-500">
+              <i data-lucide="users" class="w-7 h-7"></i>
+            </div>
+            <p class="text-white font-bold text-sm">No se encontraron clientes con este filtro</p>
+            <p class="text-slate-400 text-xs mt-1 max-w-xs">
+              Prueba seleccionando "Todos" o crea una nueva tienda desde el formulario.
+            </p>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- SECCIÓN C: CONFIGURACIÓN -->
+      <section id="configuracion" data-view="configuracion" class="hidden bg-[#111921] border border-[#1e293b] rounded-3xl p-4 sm:p-6 shadow-card space-y-4 min-w-0 scroll-mt-24">
+        <div class="flex items-center gap-3 border-b border-[#1e293b] pb-4">
+          <div class="w-10 h-10 rounded-xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff] shrink-0">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-extrabold text-white leading-tight">Configuración</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Opciones de la cuenta super administrador.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="logoutSuperAdmin()"
+          class="min-h-[44px] px-4 py-2.5 rounded-xl bg-red-950/40 hover:bg-red-900/50 text-red-400 border border-red-500/35 text-sm font-bold flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+        >
+          <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+          <span>Cerrar Sesión</span>
+        </button>
+      </section>
+
+      <div class="h-10 sm:h-8" aria-hidden="true"></div>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       NAVEGACIÓN INFERIOR (ESTILO ANDROID)
+       ===================================================================== -->
+  <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-40 bg-[#070b10]/95 backdrop-blur-md border-t border-[#1e293b]">
+    <div class="max-w-7xl mx-auto grid grid-cols-3">
+      <button type="button" data-nav="crear-cliente" onclick="showView('crear-cliente')" class="bottom-nav-item flex flex-col items-center justify-center gap-1 py-2.5 min-h-[60px] text-slate-400 transition-colors cursor-pointer">
+        <i data-lucide="user-plus" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Crear nuevo cliente</span>
+      </button>
+      <button type="button" data-nav="clientes" onclick="showView('clientes')" class="bottom-nav-item flex flex-col items-center justify-center gap-1 py-2.5 min-h-[60px] text-slate-400 transition-colors cursor-pointer">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Clientes</span>
+      </button>
+      <button type="button" data-nav="configuracion" onclick="showView('configuracion')" class="bottom-nav-item flex flex-col items-center justify-center gap-1 py-2.5 min-h-[60px] text-slate-400 transition-colors cursor-pointer">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Configuración</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =====================================================================
+       3. MODAL DE EDICIÓN DE CLIENTE (PLAN, TARIFA, VENCIMIENTO, CLAVES)
+       ===================================================================== -->
+  <div id="edit-tenant-modal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div onclick="closeEditTenantModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+
+    <div class="relative z-10 w-full max-w-lg max-h-[92vh] bg-[#111921] border-t sm:border border-[#1e293b] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-[#070b10] border-b border-[#1e293b] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff] shrink-0">
+            <i data-lucide="settings-2" class="w-4 h-4"></i>
+          </div>
+          <h3 id="edit-modal-title" class="text-base font-extrabold text-white truncate">
+            Editar Suscripción y Credenciales
+          </h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditTenantModal()"
+          aria-label="Cerrar modal"
+          class="min-w-[44px] min-h-[44px] rounded-xl bg-[#111921] hover:bg-[#15202b] text-slate-400 hover:text-white border border-[#1e293b] flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveEditedTenant(event)" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <input type="hidden" id="edit-tenant-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="edit-tenant-store-name" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Nombre de la Tienda *
+            </label>
+            <input
+              type="text"
+              id="edit-tenant-store-name"
+              required
+              class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+            />
+          </div>
+
+          <div>
+            <label for="edit-tenant-slug" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Slug de URL *
+            </label>
+            <input
+              type="text"
+              id="edit-tenant-slug"
+              required
+              oninput="sanitizeSlugInput(this)"
+              class="w-full min-h-[46px] bg-[#070b10] text-[#18c8ff] font-bold text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="edit-tenant-email" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Correo de acceso *
+            </label>
+            <input
+              type="email"
+              id="edit-tenant-email" readonly
+              required
+              class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+            />
+          </div>
+
+        </div>
+
+        <div>
+          <label for="edit-tenant-plan" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Plan Contratado
+          </label>
+          <select
+            id="edit-tenant-plan"
+            class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+          >
+            <option value="basico">Plan Básico (S/ 5/mes — Máx. 20 productos)</option>
+            <option value="pro">Plan Pro (S/ 10/mes — Ilimitado + Grupo WA + QR + Métricas)</option>
+            <option value="pro_dominio">Plan Pro + Dominio (S/ 20/mes — Todo Pro + Dominio .shop/.store)</option>
+            <option value="basico_anual">Plan Básico Anual (S/ 48/año)</option>
+            <option value="pro_anual">Plan Pro Anual (S/ 96/año)</option>
+            <option value="pro_dominio_anual">Plan Pro + Dominio Anual (S/ 192/año)</option>
+            <option value="basico_permanente">Plan Básico Permanente (S/ 59 pago único)</option>
+            <option value="pro_permanente">Plan Pro Permanente (S/ 119 pago único)</option>
+            <option value="pro_dominio_permanente">Plan Pro + Dominio Permanente (S/ 199 pago único)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+          <div class="sm:col-span-6">
+            <label for="edit-tenant-fee" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Tarifa del plan *
+            </label>
+            <div class="flex items-stretch gap-1.5">
+              <select
+                id="edit-tenant-currency"
+                class="min-h-[46px] bg-[#070b10] text-[#18c8ff] font-extrabold text-sm rounded-xl px-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] shrink-0"
+              >
+                <option value="$">$</option>
+                <option value="S/">S/</option>
+              </select>
+              <input
+                type="number"
+                id="edit-tenant-fee"
+                step="0.01"
+                min="0"
+                required
+                class="w-full min-w-0 min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-3.5 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+            </div>
+          </div>
+
+          <div class="sm:col-span-6">
+            <label for="edit-tenant-expires" class="block text-xs font-semibold text-slate-300 mb-1.5">
+              Fecha de Vencimiento *
+            </label>
+            <input
+              type="date"
+              id="edit-tenant-expires"
+              required
+              class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-3.5 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-tenant-status" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Estado de la cuenta
+          </label>
+          <select
+            id="edit-tenant-status"
+            class="w-full min-h-[46px] bg-[#070b10] text-white text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+          >
+            <option value="active">Activo (Acceso permitido)</option>
+            <option value="suspended">Suspendido (Acceso bloqueado)</option>
+          </select>
+        </div>
+
+        <div class="pt-3 grid grid-cols-2 gap-3 border-t border-[#1e293b]">
+          <button
+            type="button"
+            onclick="closeEditTenantModal()"
+            class="min-h-[46px] px-4 py-3 rounded-xl bg-[#070b10] hover:bg-[#15202b] text-slate-300 border border-[#1e293b] text-xs sm:text-sm font-bold cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-[46px] px-5 py-3 rounded-xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#070b10] text-xs sm:text-sm font-extrabold shadow-neon-sm flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <i data-lucide="save" class="w-4 h-4 shrink-0"></i>
+            <span>Guardar Cambios</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4. MODAL DE CONFIRMACIÓN PARA ELIMINAR CLIENTE
+       ===================================================================== -->
+  <div id="confirm-delete-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div onclick="closeDeleteModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-sm bg-[#111921] border border-[#1e293b] rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold text-white">¿Eliminar cuenta de cliente?</h3>
+        <p id="delete-modal-desc" class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+          Se eliminará la tienda, sus credenciales y todos sus productos publicados.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button
+          type="button"
+          onclick="closeDeleteModal()"
+          class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#070b10] hover:bg-[#15202b] text-slate-300 border border-[#1e293b] text-xs font-bold cursor-pointer"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          id="confirm-delete-btn"
+          class="min-h-[44px] px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold cursor-pointer"
+        >
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificación -->
+  <div id="toast-notification" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+    <div class="bg-[#111921] border border-[#18c8ff] text-white text-xs sm:text-sm font-bold px-4 py-3.5 rounded-2xl shadow-neon flex items-center gap-2.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#18c8ff] shrink-0"></span>
+      <span id="toast-message" class="leading-snug">Acción completada</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONEXIÓN DE PRODUCCIÓN CON SUPABASE AUTH + RLS
+    // =========================================================================
+    let sbClient = null;
+
+    async function initSupabaseClient() {
+      if (sbClient) return sbClient;
+      try {
+        const res = await fetch("/api/config", { cache: "no-store" });
+        if (!res.ok) return null;
+        const cfg = await res.json();
+        if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
+          sbClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+        }
+      } catch (err) {
+        console.error("Error inicializando Supabase:", err);
+      }
+      return sbClient;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function getFutureDateStr(daysFromNow) {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() + daysFromNow);
+      return d.toISOString().split("T")[0];
+    }
+
+    function getDaysRemaining(expiresAtStr) {
+      if (!expiresAtStr) return Infinity;
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+      const exp = new Date(expiresAtStr + "T00:00:00Z");
+      const diffMs = exp - today;
+      return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function getSubscriptionDays(tenant) {
+      return tenant.plan.endsWith("_permanente") ? Infinity : getDaysRemaining(tenant.expiresAt);
+    }
+
+    function isTenantActive(tenant) {
+      return tenant.status === "active" && getSubscriptionDays(tenant) >= 0;
+    }
+
+    function buildLogoSvg(letter = "V", accent = "#18c8ff") {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="28" fill="#111822"/>
+          <rect x="4" y="4" width="112" height="112" rx="24" fill="none" stroke="${accent}" stroke-opacity="0.45" stroke-width="2.5"/>
+          <text x="60" y="79" fill="${accent}" font-family="Inter, sans-serif" font-size="60" font-weight="900" text-anchor="middle">${escapeHtml(letter.toUpperCase())}</text>
+        </svg>
+      `);
+    }
+
+    let saasDb = { clients: [], tenants: [] };
+    let tenantSearchQuery = "";
+    let statusFilter = "all";
+    let slugManuallyEdited = false;
+
+    function mapDbRowToClient(row) {
+      return {
+        id: row.id,
+        owner_id: row.owner_id,
+        slug: row.slug,
+        customDomain: row.custom_domain || "",
+        email: row.email,
+        plan: row.plan || "pro",
+        monthlyFee: Number(row.monthly_fee) || 0,
+        expiresAt: row.expires_at,
+        status: row.status || "active",
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        stats: row.stats || { visits: 0, whatsappClicks: 0, daily: {} },
+        config: { name: row.slug, ...(row.config || {}) },
+        products: Array.isArray(row.products) ? row.products : []
+      };
+    }
+
+    async function loadSaasDb() {
+      const sb = await initSupabaseClient();
+      if (!sb) return;
+      try {
+        const { data, error } = await sb
+          .from("stores")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+        const mapped = (data || []).filter(row => /^[a-z0-9_-]+$/i.test(row.id)).map(mapDbRowToClient);
+        saasDb = { clients: mapped, tenants: mapped };
+      } catch (err) {
+        console.error("Error leyendo tiendas desde Supabase:", err);
+      }
+    }
+
+    async function syncTenantUpdate(tenant) {
+      const sb = await initSupabaseClient();
+      if (!sb || !tenant) return false;
+      try {
+        const request = sb
+          .from("stores")
+          .update({
+            slug: tenant.slug,
+            custom_domain: tenant.config?.customDomain || tenant.customDomain || null,
+            plan: tenant.plan,
+            monthly_fee: Number(tenant.monthlyFee) || 0,
+            expires_at: tenant.expiresAt,
+            status: tenant.status,
+            config: tenant.config,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", tenant.id);
+        if (tenant.updatedAt) request.eq("updated_at", tenant.updatedAt);
+        const { data, error } = await request.select().maybeSingle();
+
+        if (error) throw error;
+        if (!data) {
+          showToast("La tienda cambió en otra sesión. Recarga el panel e intenta nuevamente.");
+          return false;
+        }
+        const original = saasDb.clients.find(client => client.id === tenant.id);
+        Object.assign(original, mapDbRowToClient(data));
+        return true;
+      } catch (err) {
+        console.error("Error actualizando tienda:", err);
+        showToast("Error al guardar cambios en la base de datos");
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // AUTENTICACIÓN DEL SUPER ADMIN CON SUPABASE AUTH
+    // =========================================================================
+    async function checkSuperAdminAuth() {
+      const loginScreen = document.getElementById("superadmin-login-screen");
+      const dashboard = document.getElementById("superadmin-dashboard");
+      const sb = await initSupabaseClient();
+
+      if (sb) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session?.user?.email) {
+          const { data: sa } = await sb
+            .from("superadmins")
+            .select("email")
+            .ilike("email", session.user.email)
+            .maybeSingle();
+
+          if (sa) {
+            loginScreen.classList.add("hidden");
+            dashboard.classList.remove("hidden");
+            handleNewPlanChange(document.getElementById("new-tenant-plan").value);
+            await loadSaasDb();
+            renderMetricsAndTenants();
+            return;
+          }
+          await sb.auth.signOut();
+        }
+      }
+
+      loginScreen.classList.remove("hidden");
+      dashboard.classList.add("hidden");
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const input = document.getElementById("sa-login-password");
+      const icon = document.getElementById("sa-login-eye-icon");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.setAttribute("data-lucide", "eye-off");
+      } else {
+        input.type = "password";
+        icon.setAttribute("data-lucide", "eye");
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function handleSuperAdminLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById("sa-login-email").value.trim().toLowerCase();
+      const password = document.getElementById("sa-login-password").value;
+      const errBox = document.getElementById("sa-login-error");
+      const sb = await initSupabaseClient();
+
+      if (!sb) {
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const { data: authData, error: authErr } = await sb.auth.signInWithPassword({ email, password });
+      if (authErr || !authData?.user) {
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const { data: sa } = await sb
+        .from("superadmins")
+        .select("email")
+        .ilike("email", email)
+        .maybeSingle();
+
+      if (!sa) {
+        await sb.auth.signOut();
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      errBox.classList.add("hidden");
+      await checkSuperAdminAuth();
+      showToast("Bienvenido al Panel Maestro Pro");
+    }
+
+    async function logoutSuperAdmin() {
+      const sb = await initSupabaseClient();
+      if (sb) await sb.auth.signOut();
+      document.getElementById("sa-login-password").value = "";
+      await checkSuperAdminAuth();
+    }
+
+    // =========================================================================
+    // UTILIDADES DE SLUG, CLAVE Y PLAN
+    // =========================================================================
+    function slugifyText(text) {
+      return text
+        .toString()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    }
+
+    function handleNewStoreNameInput(val) {
+      if (!slugManuallyEdited) {
+        document.getElementById("new-tenant-slug").value = slugifyText(val);
+      }
+    }
+
+    function sanitizeSlugInput(inputEl) {
+      slugManuallyEdited = true;
+      inputEl.value = inputEl.value
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "-")
+        .replace(/-+/g, "-");
+    }
+
+    const PLAN_CATALOG_META = {
+      basico: { fee: "5", badge: "BÁSICO", label: "PLAN BÁSICO (Hasta 20 productos)" },
+      pro: { fee: "10", badge: "PLAN PRO", label: "PLAN PRO (Ilimitado)" },
+      pro_dominio: { fee: "20", badge: "PRO + DOMINIO", label: "PLAN PRO + DOMINIO (.shop/.store)" },
+      basico_anual: { fee: "48", badge: "BÁSICO ANUAL", label: "PLAN BÁSICO ANUAL" },
+      pro_anual: { fee: "96", badge: "PRO ANUAL", label: "PLAN PRO ANUAL (Ilimitado)" },
+      pro_dominio_anual: { fee: "192", badge: "PRO + DOMINIO ANUAL", label: "PLAN PRO + DOMINIO ANUAL" },
+      basico_permanente: { fee: "59", badge: "BÁSICO PERMANENTE", label: "PLAN BÁSICO PERMANENTE (Pago único)" },
+      pro_permanente: { fee: "119", badge: "PRO PERMANENTE", label: "PLAN PRO PERMANENTE (Pago único)" },
+      pro_dominio_permanente: { fee: "199", badge: "PRO + DOMINIO PERMANENTE", label: "PLAN PRO + DOMINIO PERMANENTE (Pago único)" }
+    };
+
+    function handleNewPlanChange(plan) {
+      const feeInput = document.getElementById("new-tenant-fee");
+      const currencyEl = document.getElementById("new-tenant-currency");
+      const meta = PLAN_CATALOG_META[plan];
+      feeInput.value = meta ? meta.fee : "10";
+      if (currencyEl) currencyEl.value = "S/";
+      const expires = document.getElementById("new-tenant-expires");
+      expires.value = getFutureDateStr(plan.endsWith("_anual") ? 365 : 30);
+      expires.disabled = plan.endsWith("_permanente");
+    }
+
+    function generatePasswordForInput(inputId) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+      const random = crypto.getRandomValues(new Uint32Array(16));
+      const pass = Array.from(random, value => chars[value % chars.length]).join("");
+      document.getElementById(inputId).value = pass;
+      showToast("Contraseña segura generada");
+    }
+
+    function getAbsoluteAppUrl(relativeFileWithQuery) {
+      try {
+        return new URL(relativeFileWithQuery, window.location.href).href;
+      } catch (e) {
+        return relativeFileWithQuery;
+      }
+    }
+
+    // =========================================================================
+    // CREACIÓN DE NUEVO CLIENTE SAAS
+    // =========================================================================
+    async function handleCreateTenant(event) {
+      event.preventDefault();
+
+      const storeName = document.getElementById("new-tenant-name").value.trim();
+      const rawSlug = slugifyText(document.getElementById("new-tenant-slug").value || storeName);
+      const email = document.getElementById("new-tenant-email").value.trim().toLowerCase();
+      const password = document.getElementById("new-tenant-password").value.trim();
+      const plan = document.getElementById("new-tenant-plan").value;
+      const currency = document.getElementById("new-tenant-currency").value;
+      const status = document.getElementById("new-tenant-status").value;
+      const monthlyFee = parseFloat(document.getElementById("new-tenant-fee").value) || 0;
+      const expiresAt = document.getElementById("new-tenant-expires").value || getFutureDateStr(30);
+      const whatsapp = document.getElementById("new-tenant-whatsapp").value.replace(/\D/g, "");
+
+      if (!storeName || !rawSlug || !email || !password || !whatsapp) {
+        showToast("Completa todos los campos obligatorios");
+        return;
+      }
+
+      const sb = await initSupabaseClient();
+      const { data: { session } } = sb ? await sb.auth.getSession() : { data: { session: null } };
+      if (!session?.access_token) {
+        showToast("Tu sesión expiró. Vuelve a iniciar sesión.");
+        return;
+      }
+
+      const payload = {
+        id: "tenant_" + crypto.randomUUID(),
+        slug: rawSlug,
+        custom_domain: null,
+        email,
+        password,
+        plan,
+        monthly_fee: monthlyFee,
+        status,
+        expires_at: expiresAt,
+        config: {
+          name: storeName,
+          description: "",
+          currency,
+          whatsapp,
+          whatsappGroupUrl: "",
+          showWhatsappGroup: false,
+          instagramUrl: "",
+          tiktokUrl: "",
+          facebookUrl: "",
+          openHour: "09:00",
+          closeHour: "21:00",
+          accentColor: "#18c8ff",
+          backgroundColor: "#070b10"
+        },
+        products: []
+      };
+
+      const form = document.getElementById("create-tenant-form");
+      const submit = form.querySelector('[type="submit"]');
+      if (submit.disabled) return;
+      submit.disabled = true;
+      try {
+        const res = await fetch("/api/create-tenant", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          showToast(result.error || "No se pudo crear el cliente");
+          return;
+        }
+
+        await loadSaasDb();
+        form.reset();
+        handleNewPlanChange(document.getElementById("new-tenant-plan").value);
+        slugManuallyEdited = false;
+        renderMetricsAndTenants();
+        showToast(`Tienda "${storeName}" creada`);
+      } catch {
+        showToast("No se pudo conectar con el servidor. Intenta nuevamente.");
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // RENOVACIÓN DE SUSCRIPCIÓN
+    // =========================================================================
+    async function renewTenantSubscription(tenantId) {
+      const original = saasDb.clients.find(t => t.id === tenantId);
+      if (!original) return;
+      const tenant = { ...original, config: { ...original.config } };
+
+      if (tenant.plan.endsWith("_permanente")) return;
+      const period = tenant.plan.endsWith("_anual") ? 365 : 30;
+      const currentDays = getSubscriptionDays(tenant);
+      const baseDate = currentDays > 0 ? new Date(tenant.expiresAt + "T00:00:00Z") : new Date();
+      baseDate.setUTCDate(baseDate.getUTCDate() + period);
+
+      tenant.expiresAt = baseDate.toISOString().split("T")[0];
+      tenant.status = "active";
+
+      if (!await syncTenantUpdate(tenant)) return;
+      renderMetricsAndTenants();
+      showToast(`"${tenant.config.name}" renovada por ${period} días (hasta ${tenant.expiresAt})`);
+    }
+
+    // =========================================================================
+    // FILTROS, MÉTRICAS Y RENDERIZADO DE TARJETAS
+    // =========================================================================
+    function handleTenantSearch(val) {
+      tenantSearchQuery = val;
+      document.getElementById("tenant-clear-search-btn").classList.toggle("hidden", val.trim().length === 0);
+      renderMetricsAndTenants();
+    }
+
+    function clearTenantSearch() {
+      const input = document.getElementById("tenant-search-input");
+      input.value = "";
+      handleTenantSearch("");
+      input.focus();
+    }
+
+    function setStatusFilter(newFilter) {
+      statusFilter = newFilter;
+      const filters = ["all", "active", "expiring", "suspended", "zerovisits"];
+      filters.forEach(f => {
+        const btn = document.getElementById(`filter-btn-${f}`);
+        if (!btn) return;
+        if (f === newFilter) {
+          btn.className = "min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shrink-0 bg-[#18c8ff] text-[#070b10] shadow-neon-sm cursor-pointer";
+        } else {
+          btn.className = "min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 bg-[#070b10] text-slate-300 border border-[#1e293b] hover:border-[#18c8ff]/40 cursor-pointer";
+        }
+      });
+      renderMetricsAndTenants();
+    }
+
+    function renderMetricsAndTenants() {
+      const clients = saasDb.clients || [];
+      const totalClients = clients.length;
+      const active = clients.filter(isTenantActive);
+      const activeClients = active.length;
+
+      const recurring = new Map();
+      for (const tenant of active) {
+        if (tenant.plan.endsWith("_permanente")) continue;
+        const currency = tenant.config.currency || "S/";
+        const divisor = tenant.plan.endsWith("_anual") ? 12 : 1;
+        recurring.set(currency, (recurring.get(currency) || 0) + tenant.monthlyFee / divisor);
+      }
+      const expiringCount = clients.filter(t => t.status === "active" && getSubscriptionDays(t) <= 5).length;
+
+      // Tráfico global
+      const globalVisits = clients.reduce((acc, t) => acc + (t.stats ? Number(t.stats.visits) || 0 : 0), 0);
+      const globalWaClicks = clients.reduce((acc, t) => acc + (t.stats ? Number(t.stats.whatsappClicks) || 0 : 0), 0);
+
+      document.getElementById("metric-total-tenants").textContent = totalClients;
+      document.getElementById("metric-active-sub").textContent = `${activeClients} activos`;
+      document.getElementById("metric-mrr-amount").textContent = [...recurring]
+        .map(([currency, amount]) => `${currency} ${amount.toFixed(2)}/mes`).join(" · ") || "—";
+      document.getElementById("metric-expiring-tenants").textContent = expiringCount;
+      document.getElementById("metric-global-visits").textContent = globalVisits;
+      document.getElementById("metric-global-wa").textContent = `${globalWaClicks} clics WhatsApp`;
+      document.getElementById("tenants-list-badge").textContent = totalClients;
+
+      const listContainer = document.getElementById("tenants-list-container");
+      const emptyBox = document.getElementById("tenants-empty-state");
+
+      const q = tenantSearchQuery.trim().toLowerCase();
+      const filtered = clients.filter(t => {
+        const matchesQuery =
+          !q ||
+          t.config.name.toLowerCase().includes(q) ||
+          t.slug.toLowerCase().includes(q) ||
+          t.email.toLowerCase().includes(q);
+
+        const daysLeft = getSubscriptionDays(t);
+        const visits = t.stats ? Number(t.stats.visits) || 0 : 0;
+
+        let matchesFilter = true;
+        if (statusFilter === "active") matchesFilter = isTenantActive(t);
+        if (statusFilter === "suspended") matchesFilter = t.status !== "active";
+        if (statusFilter === "expiring") matchesFilter = daysLeft <= 5;
+        if (statusFilter === "zerovisits") matchesFilter = visits === 0;
+
+        return matchesQuery && matchesFilter;
+      });
+
+      if (filtered.length === 0) {
+        listContainer.classList.add("hidden");
+        emptyBox.classList.remove("hidden");
+        emptyBox.classList.add("flex");
+        return;
+      }
+
+      listContainer.classList.remove("hidden");
+      emptyBox.classList.add("hidden");
+      emptyBox.classList.remove("flex");
+
+      listContainer.innerHTML = filtered.map(tenant => {
+        const isActive = isTenantActive(tenant);
+        const isPro = !tenant.plan.startsWith("basico");
+        const productCount = Array.isArray(tenant.products) ? tenant.products.length : 0;
+        const maxProductsText = isPro ? `${productCount} / Ilimitado` : `${productCount} / 20 máx.`;
+        const logoSrc = tenant.config.logoUrl || buildLogoSvg(tenant.config.name.charAt(0));
+        const daysLeft = getSubscriptionDays(tenant);
+        const visits = tenant.stats ? Number(tenant.stats.visits) || 0 : 0;
+        const waClicks = tenant.stats ? Number(tenant.stats.whatsappClicks) || 0 : 0;
+        const currencyLabel = tenant.config.currency || "$";
+
+        // Badge de vencimiento
+        let expirationBadgeHtml = "";
+        if (daysLeft === Infinity) {
+          expirationBadgeHtml = `<span class="text-slate-300 text-xs">Sin vencimiento</span>`;
+        } else if (daysLeft < 0) {
+          expirationBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-[10px] font-extrabold">Vencido hace ${Math.abs(daysLeft)}d</span>`;
+        } else if (daysLeft <= 5) {
+          expirationBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/45 text-amber-300 text-[10px] font-extrabold animate-pulse">Vence en ${daysLeft}d (${tenant.expiresAt})</span>`;
+        } else {
+          expirationBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-[#111921] border border-[#1e293b] text-slate-300 text-[10px] font-semibold">Vence: ${tenant.expiresAt} (${daysLeft}d)</span>`;
+        }
+
+        return `
+          <article class="bg-[#070b10] border ${
+            daysLeft <= 5 ? "border-amber-500/45" : isActive ? "border-[#1e293b] hover:border-[#18c8ff]/45" : "border-red-500/35"
+          } rounded-2xl p-3.5 sm:p-4 space-y-3 transition-all min-w-0 flex flex-col justify-between">
+
+            <!-- Cabecera de Tienda (siempre visible, clic para desplegar detalles) -->
+            <button type="button" onclick="toggleTenantCard('${tenant.id}')" class="w-full text-left flex items-start justify-between gap-2.5 cursor-pointer group">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-[#111921] border border-[#1e293b] overflow-hidden shrink-0">
+                  <img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(tenant.config.name)}" class="w-full h-full object-cover" />
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="text-base sm:text-lg font-extrabold text-white truncate max-w-full">
+                      ${escapeHtml(tenant.config.name)}
+                    </h3>
+                    <!-- Badge Plan -->
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider shrink-0 ${
+                      !String(tenant.plan || "pro").startsWith("basico")
+                        ? "bg-[#18c8ff]/20 text-[#18c8ff] border border-[#18c8ff]/45"
+                        : "bg-sky-500/15 text-sky-300 border border-sky-500/35"
+                    }">
+                      ${(PLAN_CATALOG_META[tenant.plan] && PLAN_CATALOG_META[tenant.plan].badge) || (isPro ? "PLAN PRO" : "BÁSICO")}
+                    </span>
+                    <!-- Badge Activo/Suspendido -->
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
+                      isActive
+                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/35"
+                        : "bg-red-500/15 text-red-400 border border-red-500/35"
+                    }">
+                      ${tenant.status !== "active" ? "Suspendido" : isActive ? "Activo" : "Vencido"}
+                    </span>
+                  </div>
+                  <p class="text-xs text-[#18c8ff] font-mono mt-0.5 break-all">
+                    catalogo.html?tienda=${escapeHtml(tenant.slug)}
+                  </p>
+                  <div class="mt-1.5 flex items-center gap-2 flex-wrap">
+                    ${expirationBadgeHtml}
+                    <span class="text-[11px] font-extrabold text-white bg-[#111921] px-2 py-0.5 rounded-md border border-[#1e293b]">
+                      Tarifa: ${escapeHtml(currencyLabel)} ${Number(tenant.monthlyFee || 0).toFixed(2)} ${tenant.plan.endsWith("_permanente") ? "pago único" : tenant.plan.endsWith("_anual") ? "/año" : "/mes"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <span class="w-8 h-8 rounded-xl bg-[#111921] border border-[#1e293b] group-hover:border-[#18c8ff]/50 flex items-center justify-center text-slate-400 group-hover:text-[#18c8ff] shrink-0 mt-1 transition-colors">
+                <i id="tenant-chevron-${tenant.id}" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+              </span>
+            </button>
+
+            <!-- Contenido desplegable (oculto por defecto) -->
+            <div id="tenant-body-${tenant.id}" class="hidden space-y-3 pt-2 border-t border-[#1e293b]">
+            <!-- Credenciales y Métricas en vivo de la Tienda -->
+            <div class="bg-[#111921] border border-[#1e293b] rounded-2xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="min-w-0">
+                <span class="text-slate-500 block text-[11px]">Correo de acceso:</span>
+                <span class="text-slate-100 font-semibold break-all block mt-0.5">${escapeHtml(tenant.email)}</span>
+              </div>
+
+
+              <div class="min-w-0">
+                <span class="text-slate-500 block text-[11px]">Inventario del plan:</span>
+                <span class="text-slate-200 font-bold block mt-0.5">${maxProductsText}</span>
+              </div>
+
+              <div class="min-w-0">
+                <span class="text-slate-500 block text-[11px]">Tráfico del catálogo:</span>
+                <span class="text-[#18c8ff] font-extrabold block mt-0.5">
+                  ${visits} visitas • ${waClicks} clics WA
+                </span>
+              </div>
+            </div>
+
+            <!-- Botonera Táctil Responsiva -->
+            <div class="space-y-2.5">
+              <!-- Fila 1: Copiar datos de acceso + Renovar -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <button
+                  type="button"
+                  onclick="copyCredentialsForWhatsApp('${tenant.id}')"
+                  class="sm:col-span-7 min-h-[46px] py-3 px-4 rounded-xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#070b10] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-neon-sm active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <i data-lucide="copy" class="w-4 h-4 shrink-0"></i>
+                  <span>Copiar datos de acceso</span>
+                </button>
+
+                <button
+                  type="button"
+                  ${tenant.plan.endsWith("_permanente") ? "hidden" : ""}
+                  onclick="renewTenantSubscription('${tenant.id}')"
+                  class="sm:col-span-5 min-h-[46px] py-3 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i>
+                  <span>Renovar</span>
+                </button>
+              </div>
+
+              <!-- Fila 2: Abrir Catálogo, Abrir Panel, Clonar Plantilla, Editar -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <a
+                  href="catalogo.html?tienda=${encodeURIComponent(tenant.slug)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#111921] hover:bg-[#15202b] text-slate-200 hover:text-[#18c8ff] border border-[#1e293b] hover:border-[#18c8ff]/45 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <i data-lucide="external-link" class="w-4 h-4 text-[#18c8ff] shrink-0"></i>
+                  <span>Catálogo</span>
+                </a>
+
+                <a
+                  href="paneladmin.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#111921] hover:bg-[#15202b] text-slate-200 hover:text-[#18c8ff] border border-[#1e293b] hover:border-[#18c8ff]/45 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <i data-lucide="layout-dashboard" class="w-4 h-4 text-[#18c8ff] shrink-0"></i>
+                  <span>Panel</span>
+                </a>
+
+
+                <button
+                  type="button"
+                  onclick="openEditTenantModal('${tenant.id}')"
+                  class="min-h-[44px] py-2.5 px-3 rounded-xl bg-[#111921] hover:bg-[#15202b] text-slate-200 hover:text-white border border-[#1e293b] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <i data-lucide="pencil" class="w-4 h-4 text-[#18c8ff] shrink-0"></i>
+                  <span>Editar</span>
+                </button>
+              </div>
+
+              <!-- Fila 3: Suspender/Activar y Eliminar -->
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onclick="toggleTenantStatus('${tenant.id}')"
+                  class="min-h-[42px] py-2 px-3 rounded-xl ${
+                    isActive
+                      ? "bg-[#111921] hover:bg-amber-950/40 text-amber-400 border border-[#1e293b] hover:border-amber-500/40"
+                      : "bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-400 border border-emerald-500/40"
+                  } text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <i data-lucide="${isActive ? "pause-circle" : "play-circle"}" class="w-4 h-4 shrink-0"></i>
+                  <span>${isActive ? "Suspender" : "Activar"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onclick="requestDeleteTenant('${tenant.id}')"
+                  class="min-h-[42px] py-2 px-3 rounded-xl bg-transparent hover:bg-red-950/35 text-slate-400 hover:text-red-400 border border-[#1e293b] hover:border-red-500/35 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>Eliminar</span>
+                </button>
+              </div>
+            </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // ACCIONES DE COPIADO, EDICIÓN Y ELIMINACIÓN
+    // =========================================================================
+    function toggleTenantCard(tenantId) {
+      const body = document.getElementById(`tenant-body-${tenantId}`);
+      const chevron = document.getElementById(`tenant-chevron-${tenantId}`);
+      if (!body) return;
+      const isHidden = body.classList.toggle("hidden");
+      if (chevron) {
+        chevron.style.transform = isHidden ? "rotate(0deg)" : "rotate(180deg)";
+      }
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text));
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+      } catch (err) {
+        console.error("Error copiando:", err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyCredentialsForWhatsApp(tenantId) {
+      const tenant = saasDb.clients.find(t => t.id === tenantId);
+      if (!tenant) return;
+
+      const adminUrl = getAbsoluteAppUrl("paneladmin.html");
+      const catalogUrl = getAbsoluteAppUrl(`catalogo.html?tienda=${encodeURIComponent(tenant.slug)}`);
+      const planKey = tenant.plan || "pro";
+      const planLabel = (PLAN_CATALOG_META[planKey] && PLAN_CATALOG_META[planKey].label) || "PLAN PRO (Ilimitado)";
+
+      const message = [
+        `*¡Bienvenido a tu Catálogo Online!*`,
+        `Estos son los datos de acceso para administrar *${tenant.config.name}*:`,
+        "",
+        `⭐ *Plan contratado:* ${planLabel}`,
+        `*Vigencia hasta:* ${tenant.plan.endsWith("_permanente") ? "sin vencimiento" : tenant.expiresAt}`,
+        "",
+        `*Panel de Administración:*`,
+        `${adminUrl}`,
+        `*Correo:* ${tenant.email}`,
+        "",
+        `*Enlace de tu Catálogo Público:*`,
+        `${catalogUrl}`,
+        "",
+        `Desde tu panel podrás subir tu portada, logo, foto de perfil, productos y ver tus estadísticas en tiempo real.`
+      ].join("\n");
+
+      copyTextToClipboard(message);
+      showToast(`Accesos de "${tenant.config.name}" copiados para WhatsApp`);
+    }
+
+    async function toggleTenantStatus(tenantId) {
+      const original = saasDb.clients.find(t => t.id === tenantId);
+      if (!original) return;
+      const tenant = { ...original, config: { ...original.config } };
+
+      tenant.status = tenant.status === "active" ? "suspended" : "active";
+      if (!await syncTenantUpdate(tenant)) return;
+      renderMetricsAndTenants();
+
+      const label = tenant.status === "active" ? "activada" : "suspendida";
+      showToast(`Tienda "${tenant.config.name}" ${label}`);
+    }
+
+    function openEditTenantModal(tenantId) {
+      const tenant = saasDb.clients.find(t => t.id === tenantId);
+      if (!tenant) return;
+
+      document.getElementById("edit-tenant-id").value = tenant.id;
+      document.getElementById("edit-tenant-store-name").value = tenant.config.name;
+      document.getElementById("edit-tenant-slug").value = tenant.slug;
+      document.getElementById("edit-tenant-email").value = tenant.email;
+      document.getElementById("edit-tenant-plan").value = tenant.plan || "pro";
+      document.getElementById("edit-tenant-currency").value = tenant.config.currency || "$";
+      document.getElementById("edit-tenant-fee").value = Number(tenant.monthlyFee || 0);
+      document.getElementById("edit-tenant-expires").value = tenant.expiresAt || getFutureDateStr(30);
+      document.getElementById("edit-tenant-status").value = tenant.status === "active" ? "active" : "suspended";
+
+      document.getElementById("edit-tenant-modal").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeEditTenantModal() {
+      document.getElementById("edit-tenant-modal").classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+
+    async function handleSaveEditedTenant(event) {
+      event.preventDefault();
+
+      const id = document.getElementById("edit-tenant-id").value;
+      const original = saasDb.clients.find(t => t.id === id);
+      if (!original) return;
+      const tenant = { ...original, config: { ...original.config } };
+
+      const storeName = document.getElementById("edit-tenant-store-name").value.trim();
+      const newSlug = slugifyText(document.getElementById("edit-tenant-slug").value);
+      const newPlan = document.getElementById("edit-tenant-plan").value;
+      const newCurrency = document.getElementById("edit-tenant-currency").value;
+      const newFee = parseFloat(document.getElementById("edit-tenant-fee").value) || 0;
+      const newExpires = document.getElementById("edit-tenant-expires").value;
+      const newStatus = document.getElementById("edit-tenant-status").value;
+
+      if (!storeName || !newSlug) {
+        showToast("Todos los campos son obligatorios");
+        return;
+      }
+
+      tenant.config.name = storeName;
+      tenant.config.currency = newCurrency;
+      tenant.slug = newSlug;
+      tenant.plan = newPlan;
+      tenant.monthlyFee = newFee;
+      tenant.expiresAt = newExpires;
+      tenant.status = newStatus;
+
+      if (!await syncTenantUpdate(tenant)) return;
+      renderMetricsAndTenants();
+      closeEditTenantModal();
+      showToast(`Suscripción de "${storeName}" actualizada`);
+    }
+
+    function requestDeleteTenant(tenantId) {
+      const tenant = saasDb.clients.find(t => t.id === tenantId);
+      if (!tenant) return;
+
+      document.getElementById("delete-modal-desc").textContent =
+        `Se eliminará permanentemente la tienda "${tenant.config.name}" (${tenant.email}) y todos sus productos.`;
+
+      const btn = document.getElementById("confirm-delete-btn");
+      btn.onclick = async () => {
+        const sb = await initSupabaseClient();
+        if (!sb) {
+          showToast("No se pudo conectar al servidor.");
+          return;
+        }
+        const { data, error } = await sb.from("stores").delete().eq("id", tenantId).select("id").maybeSingle();
+        if (error || !data) {
+          showToast("Error al eliminar en Supabase");
+          return;
+        }
+        saasDb.clients = saasDb.clients.filter(t => t.id !== tenantId);
+        renderMetricsAndTenants();
+        closeDeleteModal();
+        showToast(`Tienda "${tenant.config.name}" eliminada`);
+      };
+
+      document.getElementById("confirm-delete-modal").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeDeleteModal() {
+      document.getElementById("confirm-delete-modal").classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+
+    // =========================================================================
+    // TOAST Y SINCRONIZACIÓN EN TIEMPO REAL
+    // =========================================================================
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById("toast-notification");
+      document.getElementById("toast-message").textContent = message;
+      toast.classList.remove("opacity-0", "translate-y-3");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-3");
+      }, 2500);
+    }
+
+    function showView(id) {
+      document.querySelectorAll("[data-view]").forEach((el) => {
+        el.classList.toggle("hidden", el.dataset.view !== id);
+      });
+      setActiveNavItem(id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setActiveNavItem(id) {
+      document.querySelectorAll(".bottom-nav-item").forEach((btn) => {
+        const active = btn.dataset.nav === id;
+        btn.classList.toggle("text-[#18c8ff]", active);
+        btn.classList.toggle("text-slate-400", !active);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await checkSuperAdminAuth();
+      setActiveNavItem("clientes");
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

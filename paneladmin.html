@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel de Administración • Mi tienda</title>
+  <!-- Tailwind CSS -->
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <!-- Lucide Icons -->
+  <script src="/assets/lucide.js"></script>
+  <!-- Chart.js para Dashboard -->
+  <script src="/assets/chart.js"></script>
+  <!-- QRCode.js para QR descargable automático -->
+  <script src="/assets/qrcode.js"></script>
+  <!-- Supabase JS v2 -->
+  <script src="/assets/supabase.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+
+  <style>
+    body {
+      background-color: #090e13;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Switch personalizado para Grupo de WhatsApp */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #18c8ff;
+      background-color: #090e13;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #18c8ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#18c8ff] selection:text-[#090e13]">
+
+  <!-- =====================================================================
+       0. PANTALLA DE INICIO DE SESIÓN DEL CLIENTE SAAS (MULTI-TENANT)
+       ===================================================================== -->
+  <div id="client-login-screen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(circle_at_top,_rgba(24,200,255,0.12)_0%,_#090e13_55%)]">
+    <div class="w-full max-w-md bg-[#111820] border border-[#1e293b] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <!-- Emblema de Tienda -->
+      <div class="flex flex-col items-center text-center space-y-2.5">
+        <div class="w-16 h-16 rounded-2xl bg-[#090e13] border border-[#18c8ff]/50 flex items-center justify-center shadow-neon">
+          <i data-lucide="store" class="w-8 h-8 text-[#18c8ff]"></i>
+        </div>
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#18c8ff]/15 border border-[#18c8ff]/40 text-[#18c8ff] text-[10px] font-extrabold uppercase tracking-widest">
+            Acceso Dueño de Tienda
+          </span>
+          <h1 class="text-2xl font-extrabold text-white tracking-tight mt-2">
+            Panel de Mi Catálogo
+          </h1>
+          <p class="text-xs text-slate-400 mt-1">
+            Ingresa con el correo y contraseña asignados a tu tienda
+          </p>
+        </div>
+      </div>
+
+      <!-- Formulario de Login -->
+      <form onsubmit="handleClientLogin(event)" class="space-y-4">
+        <div>
+          <label for="client-login-email" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Correo electrónico *
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+            </div>
+            <input
+              type="email"
+              id="client-login-email"
+              required
+              placeholder="correo@negocio.com"
+              class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl pl-10 pr-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] focus:ring-1 focus:ring-[#18c8ff]/40"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="client-login-password" class="block text-xs font-semibold text-slate-300 mb-1.5">
+            Contraseña *
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </div>
+            <input
+              type="password"
+              id="client-login-password"
+              required
+              placeholder="••••••••"
+              class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl pl-10 pr-11 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] focus:ring-1 focus:ring-[#18c8ff]/40"
+            />
+            <button
+              type="button"
+              onclick="toggleClientPasswordVisibility()"
+              class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-white"
+              aria-label="Mostrar u ocultar contraseña"
+            >
+              <i id="client-login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Alerta de error o cuenta suspendida -->
+        <div id="client-login-alert" class="hidden rounded-2xl p-3.5 text-xs font-semibold flex items-start gap-2.5">
+          <i id="client-login-alert-icon" data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="client-login-alert-text">Credenciales incorrectas.</span>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-5 rounded-2xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#090e13] font-extrabold text-sm flex items-center justify-center gap-2 shadow-neon active:scale-[0.98] transition-all cursor-pointer"
+        >
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Ingresar a Mi Panel</span>
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-[#1e293b] text-center">
+        <a href="panelmadre.html" class="text-[11px] text-slate-500 hover:text-[#18c8ff] transition-colors">
+          ¿Eres administrador? Ir al Panel Maestro →
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CONTENEDOR PRINCIPAL DEL PANEL DEL CLIENTE (OCULTO HASTA INICIAR SESIÓN)
+       ===================================================================== -->
+  <div id="client-admin-workspace" class="hidden min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       1. BARRA SUPERIOR DE ADMINISTRACIÓN (STICKY)
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-[#090e13]/95 backdrop-blur-md border-b border-[#1e293b]">
+    <div class="max-w-6xl w-full mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca y título del panel -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#111820] border border-[#18c8ff]/40 flex items-center justify-center shadow-neon-sm overflow-hidden shrink-0">
+          <img id="admin-topbar-logo" src="" alt="Logo" class="w-full h-full object-cover" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="admin-topbar-store-name" class="text-base sm:text-lg font-extrabold text-white tracking-tight leading-none">
+              Mi tienda
+            </h1>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+              Plan Activo
+            </span>
+          </div>
+          <p id="admin-topbar-client-email" class="text-xs text-slate-400 mt-1 truncate max-w-[200px] sm:max-w-xs">
+            Panel de Administración • correo@negocio.com
+          </p>
+        </div>
+      </div>
+
+      <!-- Acciones rápidas: Ver Mi Catálogo + Cerrar Sesión -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <a
+          id="admin-view-catalog-link"
+          href="/catalogo"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3.5 py-2 rounded-xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#090e13] text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-neon-sm transition-all active:scale-95"
+        >
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span>Ver Mi Catálogo</span>
+        </a>
+
+        <button
+          type="button"
+          onclick="logoutClient()"
+          class="px-3 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/50 text-red-400 border border-red-500/30 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+          title="Cerrar sesión"
+        >
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Cerrar Sesión</span>
+        </button>
+      </div>
+    </div>
+
+  </header>
+
+  <!-- =====================================================================
+       2. CONTENIDO PRINCIPAL (PESTAÑAS: MÉTRICAS, PRODUCTOS, AGREGAR, CONFIGURACIÓN)
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-4" style="padding-bottom: 180px;">
+
+    <!-- ===================================================================
+         PESTAÑA 1: DASHBOARD DE MÉTRICAS (ADAPTABLE PC Y MÓVIL)
+         =================================================================== -->
+    <section id="tab-section-metrics" class="space-y-5">
+      <!-- Bloqueo para Planes Básicos -->
+      <div id="metrics-locked-wall" class="hidden bg-[#0d141d] border border-[#18c8ff]/30 rounded-3xl p-6 sm:p-10 text-center space-y-4 shadow-card">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff]">
+          <i data-lucide="lock" class="w-8 h-8"></i>
+        </div>
+        <div class="max-w-md mx-auto space-y-2">
+          <span class="inline-block px-3 py-1 rounded-full bg-[#18c8ff]/15 border border-[#18c8ff]/35 text-[#18c8ff] text-[11px] font-extrabold uppercase tracking-wider">
+            Exclusivo Plan Pro
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Métricas y Código QR bloqueados</h2>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Tu cuenta está en el <strong class="text-white">Plan Básico</strong>. Actualiza al <strong class="text-[#18c8ff]">Plan Pro</strong> para ver tus visitas en tiempo real, clics a WhatsApp, gráficos de tendencia y descargar tu Código QR.
+          </p>
+        </div>
+        <div class="pt-2">
+          <a
+            href="/landig.html#contacto"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#18c8ff] hover:brightness-110 text-[#090e13] font-extrabold text-sm transition-all"
+          >
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>Actualizar a Plan Pro</span>
+          </a>
+        </div>
+      </div>
+
+      <div id="metrics-unlocked-content" class="space-y-3 sm:space-y-3.5">
+      <!-- Fila 1: 4 Tarjetas KPI compactas -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <!-- KPI 1: Visitas -->
+        <div class="rounded-2xl p-3 sm:p-3.5 bg-gradient-to-br from-[#18c8ff]/12 via-[#0d141d] to-[#0d141d] border border-[#18c8ff]/35 shadow-lg flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs text-slate-300 font-semibold truncate">Visitas Totales</p>
+            <p id="metric-visits" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5 tabular-nums leading-tight">0</p>
+            <p class="text-[10px] text-[#18c8ff] font-semibold mt-0.5">↑ Tiempo real</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff] shrink-0">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <!-- KPI 2: Clics WhatsApp -->
+        <div class="rounded-2xl p-3 sm:p-3.5 bg-gradient-to-br from-[#25D366]/12 via-[#0d141d] to-[#0d141d] border border-[#25D366]/35 shadow-lg flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs text-slate-300 font-semibold truncate">Clics WhatsApp</p>
+            <p id="metric-wa-clicks" class="text-xl sm:text-2xl font-extrabold text-[#25D366] mt-0.5 tabular-nums leading-tight">0</p>
+            <p class="text-[10px] text-emerald-400 font-semibold mt-0.5">Pedidos directos</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 flex items-center justify-center text-[#25D366] shrink-0">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <!-- KPI 3: Tasa de Conversión -->
+        <div class="rounded-2xl p-3 sm:p-3.5 bg-gradient-to-br from-amber-500/12 via-[#0d141d] to-[#0d141d] border border-amber-500/35 shadow-lg flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs text-slate-300 font-semibold truncate">Conversión</p>
+            <p id="metric-conversion" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5 tabular-nums leading-tight">0%</p>
+            <p class="text-[10px] text-amber-400/90 font-semibold mt-0.5">Visitas → WA</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <!-- KPI 4: Productos Activos -->
+        <div class="rounded-2xl p-3 sm:p-3.5 bg-gradient-to-br from-sky-500/12 via-[#0d141d] to-[#0d141d] border border-sky-500/35 shadow-lg flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-xs text-slate-300 font-semibold truncate">Productos</p>
+            <p id="metric-products-count" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5 tabular-nums leading-tight">0</p>
+            <p id="metric-categories-subtitle" class="text-[10px] text-sky-400 font-semibold mt-0.5">0 categorías</p>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 shrink-0">
+            <i data-lucide="package" class="w-4 h-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila 2: Los 3 Gráficos en 1 fila en PC (6 + 3 + 3) y compactos en móvil -->
+      <div class="grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3.5">
+        <!-- Gráfico Principal de Tendencia -->
+        <div class="col-span-2 lg:col-span-6 bg-[#0d141d] border border-[#1e293b] rounded-2xl p-3.5 sm:p-4 shadow-card space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-xs sm:text-sm font-extrabold text-white truncate">Tendencia de Visitas y Pedidos</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-400 truncate">Últimos 7 días</p>
+            </div>
+            <div class="flex items-center gap-2.5 text-[10px] font-bold shrink-0">
+              <span class="inline-flex items-center gap-1 text-[#18c8ff]">
+                <span class="w-2 h-2 rounded-full bg-[#18c8ff]"></span> Visitas
+              </span>
+              <span class="inline-flex items-center gap-1 text-[#25D366]">
+                <span class="w-2 h-2 rounded-full bg-[#25D366]"></span> WA
+              </span>
+            </div>
+          </div>
+          <div class="relative h-40 sm:h-48 lg:h-56 w-full">
+            <canvas id="chart-trend"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico Donut Categorías -->
+        <div class="col-span-1 lg:col-span-3 bg-[#0d141d] border border-[#1e293b] rounded-2xl p-3 sm:p-4 shadow-card space-y-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Por Categoría</h3>
+            <p class="text-[10px] text-slate-400 truncate">Inventario</p>
+          </div>
+          <div class="relative h-36 sm:h-44 lg:h-56 w-full flex items-center justify-center">
+            <canvas id="chart-categories"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico Barras Valor por Categoría -->
+        <div class="col-span-1 lg:col-span-3 bg-[#0d141d] border border-[#1e293b] rounded-2xl p-3 sm:p-4 shadow-card space-y-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Valor por Rubro</h3>
+            <p class="text-[10px] text-slate-400 truncate">Suma precios</p>
+          </div>
+          <div class="relative h-36 sm:h-44 lg:h-56 w-full">
+            <canvas id="chart-revenue"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila 3: Enlace público + QR descargable compacto -->
+      <div class="bg-[#111820] border border-[#1e293b] rounded-2xl p-3 sm:p-4 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="store-qr-box" class="bg-white p-1.5 rounded-xl shrink-0 shadow-md flex items-center justify-center w-14 h-14"></div>
+          <div class="space-y-0.5 min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#18c8ff]">Tu enlace y Código QR</span>
+            <p id="metrics-public-url" class="text-xs sm:text-sm font-bold text-white truncate">catalogo.html</p>
+            <p class="text-[10px] sm:text-[11px] text-slate-400 truncate">Descarga tu QR para imprimir o compartir.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="downloadStoreQr()" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#090e13] hover:bg-[#192430] border border-[#1e293b] hover:border-[#18c8ff]/50 text-[11px] sm:text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="qr-code" class="w-3.5 h-3.5 text-[#18c8ff]"></i>
+            <span>QR</span>
+          </button>
+          <button type="button" onclick="copyStorePublicUrl()" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#090e13] hover:bg-[#192430] border border-[#1e293b] hover:border-[#18c8ff]/50 text-[11px] sm:text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-[#18c8ff]"></i>
+            <span>Copiar</span>
+          </button>
+          <button type="button" onclick="switchTab('add')" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#18c8ff] hover:brightness-110 text-[#090e13] text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Agregar</span>
+          </button>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         PESTAÑA 4: CONFIGURACIÓN / IDENTIDAD DE TIENDA + VISTA PREVIA EN VIVO
+         =================================================================== -->
+    <section id="tab-section-identity" class="hidden space-y-4">
+      
+      <!-- Bloque 1: Vista Previa en Tiempo Real de cómo quedará el encabezado -->
+      <div class="bg-[#111820] border border-[#1e293b] rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-card space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#18c8ff] animate-pulse"></span>
+            <h2 class="text-xs sm:text-sm font-extrabold text-white">
+              Vista Previa en Vivo
+            </h2>
+          </div>
+          <span class="text-[10px] sm:text-[11px] text-slate-400">
+            Así verán tu tienda los clientes
+          </span>
+        </div>
+
+        <!-- Simulación exacta de la tarjeta de cabecera del catálogo público -->
+        <div class="bg-[#121b24] border border-[#1e293b] rounded-2xl overflow-hidden shadow-lg">
+          <!-- Banner Panorámico -->
+          <div class="relative w-full h-24 sm:h-32 bg-gradient-to-r from-[#090e13] via-[#132218] to-[#090e13] overflow-hidden">
+            <img
+              id="preview-banner-img"
+              src=""
+              alt="Vista previa de portada"
+              class="w-full h-full object-cover object-center"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#121b24] via-transparent to-black/20"></div>
+          </div>
+
+          <!-- Avatar circular, Logo insignia, Nombre, Descripción y Botones WhatsApp -->
+          <div class="px-4 sm:px-6 pb-5 pt-0 relative">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 -mt-12 sm:-mt-14">
+              <!-- Izquierda: Avatar con aro neón + Logo mini + Textos -->
+              <div class="flex flex-col sm:flex-row sm:items-end gap-3.5">
+                <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-[#090e13] ring-2 ring-[#18c8ff] shadow-neon shrink-0">
+                  <img
+                    id="preview-profile-img"
+                    src=""
+                    alt="Vista previa de perfil"
+                    class="w-full h-full rounded-full object-cover bg-[#111820]"
+                  />
+                  <!-- Punto verde en línea -->
+                  <span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#25D366] ring-2 ring-[#090e13]"></span>
+                  <!-- Logo de la tienda -->
+                  <div class="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-[#111820] p-0.5 border border-[#18c8ff] shadow-md overflow-hidden">
+                    <img id="preview-logo-img" src="" alt="Vista previa logo" class="w-full h-full rounded-full object-cover" />
+                  </div>
+                </div>
+
+                <div class="pb-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 id="preview-store-name" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                      Mi tienda
+                    </h3>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#18c8ff]/15 border border-[#18c8ff]/40 text-[#18c8ff] text-[11px] font-bold">
+                      <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Verificado
+                    </span>
+                  </div>
+                  <p id="preview-store-desc" class="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl leading-relaxed">
+                    Describe qué vende tu negocio
+                  </p>
+                </div>
+              </div>
+
+              <!-- Derecha: Botón WhatsApp Directo + Botón Opcional Grupo de WhatsApp -->
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1 lg:pb-1 shrink-0">
+                <span class="px-4 py-2.5 rounded-2xl bg-[#25D366] text-[#090e13] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_0_18px_rgba(37,211,102,0.3)]">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                  </svg>
+                  <span>Contactar por WhatsApp</span>
+                </span>
+
+                <span
+                  id="preview-group-btn"
+                  class="hidden px-4 py-2.5 rounded-2xl bg-[#090e13] border border-[#18c8ff]/60 text-[#18c8ff] font-bold text-xs sm:text-sm flex items-center justify-center gap-2"
+                >
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                  <span>Unirse al Grupo de WhatsApp</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 2: Formulario completo de Identidad y WhatsApp -->
+      <form id="identity-form" onsubmit="saveStoreIdentity(event)" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          <!-- Columna Izquierda: Información General + WhatsApp + Grupo de WhatsApp -->
+          <div class="bg-[#111820] border border-[#1e293b] rounded-3xl p-5 sm:p-6 shadow-card space-y-5">
+            <div class="flex items-center gap-2.5 border-b border-[#1e293b] pb-3.5">
+              <div class="w-8 h-8 rounded-xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff]">
+                <i data-lucide="sliders" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-white">Datos de la Tienda y Contacto</h3>
+                <p class="text-xs text-slate-400">Configura tu nombre, descripción y enlaces de WhatsApp</p>
+              </div>
+            </div>
+
+            <!-- Nombre de la tienda -->
+            <div>
+              <label for="input-store-name" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Nombre de tu tienda *
+              </label>
+              <input
+                type="text"
+                id="input-store-name"
+                required
+                oninput="updateLiveIdentityPreview()"
+                placeholder="Ej. Mi tienda"
+                class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] focus:ring-1 focus:ring-[#18c8ff]/40"
+              />
+            </div>
+
+            <!-- Descripción corta / Eslogan -->
+            <div>
+              <label for="input-store-desc" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Descripción corta o eslogan
+              </label>
+              <textarea
+                id="input-store-desc"
+                rows="2"
+                oninput="updateLiveIdentityPreview()"
+                placeholder="Ej. Describe qué vende tu negocio"
+                class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] focus:ring-1 focus:ring-[#18c8ff]/40 resize-none"
+              ></textarea>
+            </div>
+
+            <!-- Colores del catálogo (Paletas rápidas + 4 selectores) -->
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-4 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white">Colores del Catálogo</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="applyColorPreset('#18c8ff', '#070b10', '#0d141d', '#f8fafc')" class="px-2.5 py-1 rounded-lg bg-[#111820] hover:bg-[#192430] border border-[#1e293b] text-[10px] font-bold text-[#18c8ff] cursor-pointer">Cian</button>
+                  <button type="button" onclick="applyColorPreset('#18c8ff', '#090e13', '#121b24', '#ffffff')" class="px-2.5 py-1 rounded-lg bg-[#111820] hover:bg-[#192430] border border-[#1e293b] text-[10px] font-bold text-[#18c8ff] cursor-pointer">Neón</button>
+                  <button type="button" onclick="applyColorPreset('#f59e0b', '#0c0a09', '#1c1917', '#fafaf9')" class="px-2.5 py-1 rounded-lg bg-[#111820] hover:bg-[#192430] border border-[#1e293b] text-[10px] font-bold text-amber-400 cursor-pointer">Dorado</button>
+                  <button type="button" onclick="applyColorPreset('#2563eb', '#f1f5f9', '#ffffff', '#0f172a')" class="px-2.5 py-1 rounded-lg bg-[#111820] hover:bg-[#192430] border border-[#1e293b] text-[10px] font-bold text-sky-300 cursor-pointer">Claro</button>
+                  <button type="button" onclick="applyColorPreset('#ec4899', '#140b12', '#22131e', '#fdf2f8')" class="px-2.5 py-1 rounded-lg bg-[#111820] hover:bg-[#192430] border border-[#1e293b] text-[10px] font-bold text-pink-400 cursor-pointer">Rosa</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3.5">
+                <div class="flex items-center gap-2.5">
+                  <input type="color" id="input-accent-color" value="#18c8ff" class="w-10 h-10 rounded-xl bg-[#111820] border border-[#1e293b] cursor-pointer p-1 shrink-0" />
+                  <label for="input-accent-color" class="text-xs text-slate-300 font-semibold leading-tight cursor-pointer">
+                    Botones y precios
+                    <span class="block text-[10px] text-slate-500 font-normal">Color principal</span>
+                  </label>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <input type="color" id="input-background-color" value="#090e13" class="w-10 h-10 rounded-xl bg-[#111820] border border-[#1e293b] cursor-pointer p-1 shrink-0" />
+                  <label for="input-background-color" class="text-xs text-slate-300 font-semibold leading-tight cursor-pointer">
+                    Fondo de página
+                    <span class="block text-[10px] text-slate-500 font-normal">Fondo general</span>
+                  </label>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <input type="color" id="input-card-color" value="#0d141d" class="w-10 h-10 rounded-xl bg-[#111820] border border-[#1e293b] cursor-pointer p-1 shrink-0" />
+                  <label for="input-card-color" class="text-xs text-slate-300 font-semibold leading-tight cursor-pointer">
+                    Fondo de tarjetas
+                    <span class="block text-[10px] text-slate-500 font-normal">Productos</span>
+                  </label>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <input type="color" id="input-text-color" value="#f8fafc" class="w-10 h-10 rounded-xl bg-[#111820] border border-[#1e293b] cursor-pointer p-1 shrink-0" />
+                  <label for="input-text-color" class="text-xs text-slate-300 font-semibold leading-tight cursor-pointer">
+                    Texto y títulos
+                    <span class="block text-[10px] text-slate-500 font-normal">Nombres</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Número de WhatsApp con Selector de Código de País -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Número de WhatsApp para recibir pedidos *
+              </label>
+              <div class="grid grid-cols-12 gap-2">
+                <div class="col-span-5 sm:col-span-4">
+                  <select
+                    id="input-whatsapp-code"
+                    onchange="handleCountryCodeChange()"
+                    class="w-full bg-[#090e13] text-white text-sm rounded-xl px-3 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                  >
+                    <option value="51">+51 (Perú)</option>
+                    <option value="52">+52 (México)</option>
+                    <option value="57">+57 (Colombia)</option>
+                    <option value="54">+54 (Argentina)</option>
+                    <option value="34">+34 (España)</option>
+                    <option value="1">+1 (EE.UU.)</option>
+                    <option value="56">+56 (Chile)</option>
+                    <option value="593">+593 (Ecuador)</option>
+                    <option value="CUSTOM">Otro / Libre</option>
+                  </select>
+                </div>
+                <div class="col-span-7 sm:col-span-8">
+                  <input
+                    type="tel"
+                    id="input-whatsapp-number"
+                    required
+                    placeholder="999888777"
+                    class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] focus:ring-1 focus:ring-[#18c8ff]/40"
+                  />
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5">
+                Si eliges "Otro / Libre", escribe el código de país seguido del número sin el signo + (ej. 584121234567).
+              </p>
+            </div>
+
+            <!-- Grupo de WhatsApp Opcional con Interruptor -->
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-[#25D366]/15 border border-[#25D366]/40 flex items-center justify-center text-[#25D366] shrink-0">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <span class="text-sm font-bold text-white block leading-tight">Grupo de WhatsApp (Opcional)</span>
+                    <span class="text-[11px] text-slate-400">Muestra un botón para unir clientes a tu comunidad</span>
+                  </div>
+                </div>
+
+                <!-- Switch Toggle -->
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    id="input-show-group"
+                    onchange="updateLiveIdentityPreview()"
+                    class="sr-only peer"
+                  />
+                  <div class="w-11 h-6 bg-[#1e293b] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-[#090e13] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#18c8ff] peer-checked:after:bg-[#090e13]"></div>
+                </label>
+              </div>
+
+              <div id="group-link-wrapper" class="space-y-1.5 pt-1">
+                <label for="input-whatsapp-group-url" class="block text-xs font-medium text-slate-300">
+                  Enlace de invitación al Grupo de WhatsApp
+                </label>
+                <input
+                  type="url"
+                  id="input-whatsapp-group-url"
+                  oninput="updateLiveIdentityPreview()"
+                  placeholder="https://chat.whatsapp.com/TuCodigoDeInvitacion"
+                  class="w-full bg-[#111820] text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl px-3.5 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Imágenes de Marca + Dominio Propio + Redes + Guardar -->
+          <div class="bg-[#111820] border border-[#1e293b] rounded-3xl p-4 sm:p-5 shadow-card space-y-3.5">
+            <div class="flex items-center gap-2.5 border-b border-[#1e293b] pb-3">
+              <div class="w-8 h-8 rounded-xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff]">
+                <i data-lucide="image" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">Imágenes, Dominio y Redes</h3>
+                <p class="text-[11px] text-slate-400">Personaliza tus fotos, dominio propio y redes sociales</p>
+              </div>
+            </div>
+
+            <!-- 1. Foto de Portada / Banner -->
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="panorama" class="w-4 h-4 text-[#18c8ff]"></i>
+                  Foto de Portada / Banner (1200×400)
+                </span>
+                <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#111820] hover:bg-[#192430] border border-[#18c8ff]/40 text-[#18c8ff] text-xs font-bold flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Subir Foto</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    onchange="handleImageFileUpload(event, 'banner')"
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                id="input-banner-url"
+                oninput="updateLiveIdentityPreview()"
+                placeholder="O pega aquí la URL de la portada..."
+                class="w-full bg-[#111820] text-slate-200 placeholder-slate-500 text-xs rounded-xl px-3 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+            </div>
+
+            <!-- 2. Foto de Perfil Circular -->
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="user-circle" class="w-4 h-4 text-[#18c8ff]"></i>
+                  Foto de Perfil Circular (400×400 px)
+                </span>
+                <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#111820] hover:bg-[#192430] border border-[#18c8ff]/40 text-[#18c8ff] text-xs font-bold flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Subir Foto</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    onchange="handleImageFileUpload(event, 'profile')"
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                id="input-profile-url"
+                oninput="updateLiveIdentityPreview()"
+                placeholder="O pega aquí la URL de tu foto de perfil..."
+                class="w-full bg-[#111820] text-slate-200 placeholder-slate-500 text-xs rounded-xl px-3 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+            </div>
+
+            <!-- 3. Logo de la Tienda -->
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-[#18c8ff]"></i>
+                  Logo de la Tienda (512×512 px, PNG transparente)
+                </span>
+                <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#111820] hover:bg-[#192430] border border-[#18c8ff]/40 text-[#18c8ff] text-xs font-bold flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Subir Logo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    onchange="handleImageFileUpload(event, 'logo')"
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                id="input-logo-url"
+                oninput="updateLiveIdentityPreview()"
+                placeholder="O pega aquí la URL de tu logo..."
+                class="w-full bg-[#111820] text-slate-200 placeholder-slate-500 text-xs rounded-xl px-3 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+            </div>
+
+            <!-- Dominio Propio (.shop / .store) -->
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center gap-2">
+                <i data-lucide="globe" class="w-4 h-4 text-[#18c8ff] shrink-0"></i>
+                <span class="text-xs font-bold text-white">Dominio Propio (.shop / .store)</span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="flex-1 flex items-center bg-[#111820] border border-[#1e293b] focus-within:border-[#18c8ff] rounded-xl px-3 py-1.5">
+                  <span class="text-xs text-slate-500 font-semibold select-none">https://</span>
+                  <input
+                    type="text"
+                    id="input-custom-domain"
+                    oninput="updateLiveIdentityPreview()"
+                    placeholder="mitienda.shop"
+                    class="flex-1 bg-transparent text-white placeholder-slate-500 text-xs font-semibold focus:outline-none px-1 min-w-0"
+                  />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="applyDomainSuffix('.shop')" class="px-2.5 py-1.5 rounded-xl bg-[#111820] hover:bg-[#192430] border border-[#1e293b] hover:border-[#18c8ff]/50 text-[11px] font-bold text-[#18c8ff] cursor-pointer">.shop</button>
+                  <button type="button" onclick="applyDomainSuffix('.store')" class="px-2.5 py-1.5 rounded-xl bg-[#111820] hover:bg-[#192430] border border-[#1e293b] hover:border-[#18c8ff]/50 text-[11px] font-bold text-[#18c8ff] cursor-pointer">.store</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-[#111820] border border-[#1e293b] rounded-xl px-3 py-1.5">
+                <span id="domain-status-badge" class="text-slate-300 font-medium truncate">
+                  Sin dominio propio • Usando enlace temporal
+                </span>
+                <button type="button" onclick="copyStorePublicUrl()" class="text-[#18c8ff] font-bold hover:underline shrink-0 cursor-pointer">
+                  Copiar enlace
+                </button>
+              </div>
+            </div>
+
+            <!-- Redes Sociales (Opcional) -->
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-3.5 space-y-2">
+              <span class="text-xs font-bold text-white block">Redes Sociales (Opcional)</span>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input type="url" id="input-social-instagram" placeholder="Instagram URL" class="w-full bg-[#111820] text-white placeholder-slate-500 text-xs rounded-xl px-3 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]" />
+                <input type="url" id="input-social-tiktok" placeholder="TikTok URL" class="w-full bg-[#111820] text-white placeholder-slate-500 text-xs rounded-xl px-3 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]" />
+                <input type="url" id="input-social-facebook" placeholder="Facebook URL" class="w-full bg-[#111820] text-white placeholder-slate-500 text-xs rounded-xl px-3 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]" />
+              </div>
+            </div>
+
+            <!-- Botón Guardar Cambios de Identidad -->
+            <div class="pt-1">
+              <button
+                type="submit"
+                class="w-full py-3.5 px-6 rounded-2xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#090e13] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-neon active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                <span>Guardar Identidad de Tienda</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================================
+         PESTAÑA 3: AGREGAR NUEVO PRODUCTO
+         =================================================================== -->
+    <section id="tab-section-add" class="hidden space-y-4">
+      
+      <!-- Formulario para Publicar un Nuevo Producto -->
+      <div class="bg-[#111820] border border-[#1e293b] rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-card">
+        <div class="flex items-center justify-between gap-2 border-b border-[#1e293b] pb-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff]">
+              <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">Publicar Nuevo Producto</h2>
+              <p class="text-xs text-slate-400">Se añadirá inmediatamente a tu catálogo público</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="new-product-form" onsubmit="handleCreateProduct(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Columna Izquierda (7 cols): Nombre, Precio, Categoría, Descripción -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+              <!-- Nombre -->
+              <div class="sm:col-span-6">
+                <label for="new-prod-name" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Nombre del producto *
+                </label>
+                <input
+                  type="text"
+                  id="new-prod-name"
+                  required
+                  placeholder="Ej. Audífonos Gamer RGB Pro"
+                  class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                />
+              </div>
+
+              <!-- Precio -->
+              <div class="sm:col-span-3">
+                <label for="new-prod-price" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Precio actual *
+                </label>
+                <input
+                  type="number"
+                  id="new-prod-price"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="49.90"
+                  class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                />
+              </div>
+
+              <!-- Precio Anterior (Opcional) -->
+              <div class="sm:col-span-3">
+                <label for="new-prod-old-price" class="block text-xs font-semibold text-slate-400 mb-1.5">
+                  Precio antes (opcional)
+                </label>
+                <input
+                  type="number"
+                  id="new-prod-old-price"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="65.00"
+                  class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+                />
+              </div>
+            </div>
+
+            <!-- Categoría con sugerencias y opción nueva -->
+            <div>
+              <label for="new-prod-category" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Categoría (Elige una sugerencia o escribe una nueva) *
+              </label>
+              <input
+                type="text"
+                id="new-prod-category"
+                list="category-suggestions"
+                required
+                placeholder="Ej. Audio, Calzado, Tech, Relojes..."
+                class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+              <datalist id="category-suggestions">
+                <option value="Calzado">
+                <option value="Audio">
+                <option value="Relojes">
+                <option value="Mochilas">
+                <option value="Accesorios">
+                <option value="Tech">
+              </datalist>
+            </div>
+
+            <!-- Descripción detallada completa -->
+            <div>
+              <label for="new-prod-desc" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Descripción detallada del producto *
+              </label>
+              <textarea
+                id="new-prod-desc"
+                rows="4"
+                required
+                placeholder="Describe materiales, medidas, características principales, garantía o qué incluye la caja..."
+                class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-4 py-3 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] resize-y"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Columna Derecha (5 cols): Imagen del producto con previsualización + Botón Publicar -->
+          <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+            <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white">Imagen del Producto (800×600 px, 4:3)</span>
+                <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#111820] hover:bg-[#192430] border border-[#18c8ff]/40 text-[#18c8ff] text-xs font-bold flex items-center gap-1.5 transition-colors">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  <span>Subir Imagen</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                    onchange="handleNewProductImageUpload(event)"
+                  />
+                </label>
+              </div>
+
+              <!-- Previsualización limpia -->
+              <div class="w-full aspect-[16/10] rounded-xl bg-[#111820] border border-[#1e293b] overflow-hidden flex items-center justify-center">
+                <img
+                  id="new-prod-preview-img"
+                  src=""
+                  alt="Vista previa producto nuevo"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+
+              <input
+                type="text"
+                id="new-prod-image-url"
+                oninput="updateNewProductPreviewUrl(this.value)"
+                placeholder="O pega aquí la URL de la imagen..."
+                class="w-full bg-[#111820] text-slate-200 placeholder-slate-500 text-xs rounded-xl px-3 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3.5 px-5 rounded-2xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#090e13] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-neon active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <i data-lucide="plus" class="w-5 h-5"></i>
+              <span>Publicar Producto en Catálogo</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         PESTAÑA 2: PRODUCTOS (INVENTARIO ACTUAL)
+         =================================================================== -->
+    <section id="tab-section-products" class="hidden space-y-6">
+      <div class="bg-[#111820] border border-[#1e293b] rounded-3xl p-5 sm:p-6 shadow-card space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <span>Inventario del Catálogo</span>
+              <span id="inventory-count-pill" class="px-2.5 py-0.5 rounded-full bg-[#18c8ff]/15 border border-[#18c8ff]/40 text-[#18c8ff] text-xs font-extrabold">
+                8
+              </span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Edita precios, descripciones, fotos o elimina artículos</p>
+          </div>
+
+          <!-- Barra de búsqueda interna -->
+          <div class="relative w-full sm:w-72">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+            </div>
+            <input
+              type="text"
+              id="admin-search-input"
+              oninput="handleAdminSearch(this.value)"
+              placeholder="Buscar en mi inventario..."
+              class="w-full bg-[#090e13] text-white placeholder-slate-500 text-xs sm:text-sm rounded-xl pl-10 pr-8 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+            />
+            <button
+              type="button"
+              id="admin-clear-search-btn"
+              onclick="clearAdminSearch()"
+              class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cuadrícula de tarjetas del inventario (2 cols móvil / 3 tablet / 4 PC) -->
+        <div id="admin-products-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+          <!-- Renderizado dinámicamente -->
+        </div>
+
+        <!-- Estado vacío del buscador -->
+        <div id="admin-empty-inventory" class="hidden flex-col items-center justify-center py-12 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-[#090e13] border border-[#1e293b] flex items-center justify-center mb-3 text-slate-500">
+            <i data-lucide="package-search" class="w-7 h-7"></i>
+          </div>
+          <p class="text-white font-semibold text-sm">No hay productos que coincidan</p>
+          <p class="text-slate-400 text-xs mt-1">Intenta con otro nombre o categoría.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <div class="h-10 sm:h-8" aria-hidden="true"></div>
+  </main>
+
+  <!-- Barra de navegación inferior fija: Métricas / Productos / Agregar / Configuración -->
+  <nav id="admin-bottom-nav" class="fixed bottom-0 inset-x-0 z-40 bg-[#090e13]/95 backdrop-blur-md border-t border-[#1e293b]">
+    <div class="max-w-3xl mx-auto grid grid-cols-4">
+      <button
+        type="button"
+        id="nav-btn-metrics"
+        onclick="switchTab('metrics')"
+        class="py-2.5 px-2 flex flex-col items-center justify-center gap-1 text-[#18c8ff] transition-colors cursor-pointer"
+      >
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Métricas</span>
+      </button>
+
+      <button
+        type="button"
+        id="nav-btn-products"
+        onclick="switchTab('products')"
+        class="py-2.5 px-2 flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
+      >
+        <i data-lucide="package" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Productos</span>
+      </button>
+
+      <button
+        type="button"
+        id="nav-btn-add"
+        onclick="switchTab('add')"
+        class="py-2.5 px-2 flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
+      >
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Agregar</span>
+      </button>
+
+      <button
+        type="button"
+        id="nav-btn-identity"
+        onclick="switchTab('identity')"
+        class="py-2.5 px-2 flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
+      >
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">Configuración</span>
+      </button>
+    </div>
+  </nav>
+
+  </div>
+
+  <!-- =====================================================================
+       3. MODAL DE EDICIÓN DE PRODUCTO EXISTENTE
+       ===================================================================== -->
+  <div id="edit-product-modal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div onclick="closeEditProductModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+
+    <div class="relative z-10 w-full max-w-xl max-h-[92vh] bg-[#111820] border-t sm:border border-[#1e293b] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <!-- Header Modal -->
+      <div class="px-5 py-4 bg-[#090e13] border-b border-[#1e293b] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[#18c8ff]/15 border border-[#18c8ff]/40 flex items-center justify-center text-[#18c8ff]">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-white">Editar Producto</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditProductModal()"
+          class="p-2 rounded-xl bg-[#111820] hover:bg-[#1b2532] text-slate-400 hover:text-white border border-[#1e293b]"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Formulario de Edición -->
+      <form id="edit-product-form" onsubmit="handleSaveEditedProduct(event)" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <input type="hidden" id="edit-prod-id" />
+
+        <!-- Vista previa de imagen + botón subir -->
+        <div class="bg-[#090e13] border border-[#1e293b] rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white">Fotografía del Producto</span>
+            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-[#111820] hover:bg-[#192430] border border-[#18c8ff]/40 text-[#18c8ff] text-xs font-bold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Cambiar Foto</span>
+              <input
+                type="file"
+                accept="image/*"
+                class="hidden"
+                onchange="handleEditProductImageUpload(event)"
+              />
+            </label>
+          </div>
+
+          <div class="w-full h-40 rounded-xl bg-[#111820] border border-[#1e293b] overflow-hidden flex items-center justify-center">
+            <img id="edit-prod-preview-img" src="" alt="Vista previa edición" class="w-full h-full object-cover" />
+          </div>
+
+          <input
+            type="text"
+            id="edit-prod-image-url"
+            oninput="updateEditProductPreviewUrl(this.value)"
+            placeholder="URL de la imagen..."
+            class="w-full bg-[#111820] text-slate-200 placeholder-slate-500 text-xs rounded-xl px-3 py-2 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+          <div class="sm:col-span-8">
+            <label for="edit-prod-name" class="block text-xs font-semibold text-slate-300 mb-1">Nombre *</label>
+            <input
+              type="text"
+              id="edit-prod-name"
+              required
+              class="w-full bg-[#090e13] text-white text-sm rounded-xl px-3.5 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+            />
+          </div>
+
+          <div class="sm:col-span-4">
+            <label for="edit-prod-price" class="block text-xs font-semibold text-slate-300 mb-1">Precio actual *</label>
+            <input
+              type="number"
+              id="edit-prod-price"
+              step="0.01"
+              min="0.01"
+              required
+              class="w-full bg-[#090e13] text-white text-sm rounded-xl px-3.5 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-prod-old-price" class="block text-xs font-semibold text-slate-400 mb-1">Precio antes / normal (opcional para mostrar descuento)</label>
+          <input
+            type="number"
+            id="edit-prod-old-price"
+            step="0.01"
+            min="0.01"
+            placeholder="Ej. 65.00"
+            class="w-full bg-[#090e13] text-white placeholder-slate-500 text-sm rounded-xl px-3.5 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+          />
+        </div>
+
+        <div>
+          <label for="edit-prod-category" class="block text-xs font-semibold text-slate-300 mb-1">Categoría *</label>
+          <input
+            type="text"
+            id="edit-prod-category"
+            list="category-suggestions"
+            required
+            class="w-full bg-[#090e13] text-white text-sm rounded-xl px-3.5 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff]"
+          />
+        </div>
+
+        <div>
+          <label for="edit-prod-desc" class="block text-xs font-semibold text-slate-300 mb-1">Descripción completa *</label>
+          <textarea
+            id="edit-prod-desc"
+            rows="4"
+            required
+            class="w-full bg-[#090e13] text-white text-sm rounded-xl px-3.5 py-2.5 border border-[#1e293b] focus:outline-none focus:border-[#18c8ff] resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Botones del modal -->
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-[#1e293b]">
+          <button
+            type="button"
+            onclick="closeEditProductModal()"
+            class="px-4 py-2.5 rounded-xl bg-[#090e13] hover:bg-[#192430] text-slate-300 border border-[#1e293b] text-xs sm:text-sm font-semibold"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-[#18c8ff] hover:bg-[#0ea5e9] text-[#090e13] text-xs sm:text-sm font-extrabold shadow-neon-sm flex items-center gap-1.5"
+          >
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Guardar Cambios</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4. MODAL DE CONFIRMACIÓN PERSONALIZADO (ELIMINAR PRODUCTO)
+       ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div onclick="closeConfirmModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-sm bg-[#111820] border border-[#1e293b] rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 id="confirm-modal-title" class="text-base font-extrabold text-white">¿Confirmar acción?</h3>
+        <p id="confirm-modal-text" class="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+          Esta acción actualizará el catálogo público inmediatamente.
+        </p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button
+          type="button"
+          onclick="closeConfirmModal()"
+          class="px-4 py-2.5 rounded-xl bg-[#090e13] hover:bg-[#192430] text-slate-300 border border-[#1e293b] text-xs font-bold"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          id="confirm-modal-action-btn"
+          class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold shadow-md"
+        >
+          Sí, continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificación verde neón -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+    <div class="bg-[#111820] border border-[#18c8ff] text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-neon flex items-center gap-2.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#18c8ff]"></span>
+      <span id="toast-message">Cambios guardados</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CLAVES MULTI-TENANT COMPARTIDAS CON panelmadre.html E catalogo.html
+    // =========================================================================
+
+    function buildLogoSvg(letter = "T", accent = "#18c8ff") {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="28" fill="#111822"/>
+          <rect x="4" y="4" width="112" height="112" rx="24" fill="none" stroke="${accent}" stroke-opacity="0.45" stroke-width="2.5"/>
+          <text x="60" y="79" fill="${accent}" font-family="Inter, sans-serif" font-size="60" font-weight="900" text-anchor="middle">${letter.toUpperCase()}</text>
+        </svg>
+      `);
+    }
+
+    function buildBannerSvg(accent = "#18c8ff") {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400">
+          <defs>
+            <linearGradient id="bgrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#090e13"/>
+              <stop offset="50%" stop-color="#132418"/>
+              <stop offset="100%" stop-color="#090e13"/>
+            </linearGradient>
+          </defs>
+          <rect width="1200" height="400" fill="url(#bgrad)"/>
+          <circle cx="950" cy="110" r="230" fill="${accent}" fill-opacity="0.11"/>
+          <circle cx="240" cy="310" r="180" fill="${accent}" fill-opacity="0.07"/>
+          <path d="M0 320 Q 420 210 820 310 T 1200 240" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="3"/>
+        </svg>
+      `);
+    }
+
+    function buildProfileSvg(letter = "T", accent = "#18c8ff") {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+          <rect width="240" height="240" fill="#0d141c"/>
+          <circle cx="120" cy="120" r="95" fill="${accent}" fill-opacity="0.09"/>
+          <text x="120" y="152" fill="${accent}" font-family="Inter, sans-serif" font-size="108" font-weight="900" text-anchor="middle">${letter.toUpperCase()}</text>
+        </svg>
+      `);
+    }
+
+    const DEFAULT_LOGO_SVG = buildLogoSvg("T", "#18c8ff");
+    const DEFAULT_BANNER_SVG = buildBannerSvg("#18c8ff");
+    const DEFAULT_PROFILE_SVG = buildProfileSvg("T", "#18c8ff");
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function createFallbackSvg(title, category = "Producto") {
+      return "data:image/svg+xml;utf8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0b1116"/>
+              <stop offset="100%" stop-color="#14221a"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="450" fill="url(#bg)"/>
+          <circle cx="300" cy="200" r="95" fill="#18c8ff" fill-opacity="0.08" stroke="#18c8ff" stroke-opacity="0.4" stroke-width="2"/>
+          <path d="M275 170 L300 225 L325 170 L310 170 L300 195 L290 170 Z" fill="#18c8ff"/>
+          <text x="300" y="335" fill="#ffffff" font-family="Inter, sans-serif" font-size="22" font-weight="700" text-anchor="middle">${escapeHtml(title)}</text>
+          <text x="300" y="365" fill="#18c8ff" font-family="Inter, sans-serif" font-size="13" font-weight="600" letter-spacing="3" text-anchor="middle">${escapeHtml(category.toUpperCase())}</text>
+        </svg>
+      `);
+    }
+
+    const DEFAULT_STORE_CONFIG = {
+      name: "Mi Tienda",
+      description: "Catálogo online con pedidos directos por WhatsApp",
+      whatsapp: "",
+      whatsappGroupUrl: "",
+      showWhatsappGroup: false,
+      customDomain: "",
+      accentColor: "#18c8ff",
+      backgroundColor: "#070b10",
+      cardColor: "#0d141d",
+      textColor: "#f8fafc",
+      bannerUrl: DEFAULT_BANNER_SVG,
+      profileUrl: DEFAULT_PROFILE_SVG,
+      logoUrl: DEFAULT_LOGO_SVG
+    };
+
+    let sbClient = null;
+    let activeClientRecord = null;
+    let activeClientId = null;
+    let activeClientSlug = "";
+    let storeConfig = { ...DEFAULT_STORE_CONFIG };
+    let products = [];
+    let adminSearchQuery = "";
+    let pendingConfirmCallback = null;
+    let savingStore = false;
+    let loadedStoreVersion = null;
+
+    async function initSupabaseClient() {
+      if (sbClient) return sbClient;
+      try {
+        const res = await fetch("/api/config", { cache: "no-store" });
+        if (!res.ok) return null;
+        const cfg = await res.json();
+        if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
+          sbClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+        }
+      } catch (err) {
+        console.error("Error inicializando Supabase:", err);
+      }
+      return sbClient;
+    }
+
+    async function persistSharedData(notify = true) {
+      savingStore = true;
+      try {
+        const sb = await initSupabaseClient();
+        if (!sb || !activeClientId) throw new Error("Sesión no disponible");
+
+        const cleanDomain = sanitizeCustomDomain(storeConfig.customDomain || "") || null;
+        const request = sb
+          .from("stores")
+          .update({
+            config: { ...storeConfig },
+            products: [...products],
+            custom_domain: cleanDomain,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", activeClientId);
+        if (loadedStoreVersion) request.eq("updated_at", loadedStoreVersion);
+        const { data, error } = await request.select().maybeSingle();
+
+        if (error) throw error;
+        if (!data) {
+          showToast("La tienda cambió en otra sesión. Recarga el panel e intenta nuevamente.");
+          return false;
+        }
+        activeClientRecord = data;
+        loadedStoreVersion = data.updated_at;
+        if (notify) {
+          showToast("¡Cambios guardados en tu catálogo!");
+        }
+        return true;
+      } catch (err) {
+        console.error("Error guardando datos del cliente:", err);
+        showToast("Error al guardar los cambios. Intenta nuevamente.");
+        return false;
+      } finally {
+        savingStore = false;
+      }
+    }
+
+    // =========================================================================
+    // AUTENTICACIÓN DE CLIENTES (LOGIN / SESIÓN / SUSPENSIÓN)
+    // =========================================================================
+    function showLoginAlert(message, isSuspended = false) {
+      const alertBox = document.getElementById("client-login-alert");
+      const alertText = document.getElementById("client-login-alert-text");
+      const alertIcon = document.getElementById("client-login-alert-icon");
+
+      alertText.textContent = message;
+      alertBox.classList.remove("hidden", "text-red-400", "bg-red-950/40", "border-red-500/40", "text-amber-300", "bg-amber-950/40", "border-amber-500/40", "border");
+
+      if (isSuspended) {
+        alertBox.classList.add("text-amber-300", "bg-amber-950/40", "border", "border-amber-500/40");
+        alertIcon.setAttribute("data-lucide", "ban");
+      } else {
+        alertBox.classList.add("text-red-400", "bg-red-950/40", "border", "border-red-500/40");
+        alertIcon.setAttribute("data-lucide", "alert-circle");
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleClientPasswordVisibility() {
+      const input = document.getElementById("client-login-password");
+      const icon = document.getElementById("client-login-eye-icon");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.setAttribute("data-lucide", "eye-off");
+      } else {
+        input.type = "password";
+        icon.setAttribute("data-lucide", "eye");
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function isStoreActive(store) {
+      return store.status === "active" && (store.plan?.endsWith("_permanente") || store.expires_at >= new Date().toISOString().slice(0, 10));
+    }
+
+    async function handleClientLogin(event) {
+      event.preventDefault();
+      const sb = await initSupabaseClient();
+      if (!sb) {
+        showLoginAlert("No se pudo conectar con el servidor de autenticación.", false);
+        return;
+      }
+
+      const email = document.getElementById("client-login-email").value.trim().toLowerCase();
+      const password = document.getElementById("client-login-password").value;
+
+      const { data: authData, error: authErr } = await sb.auth.signInWithPassword({ email, password });
+      if (authErr || !authData?.user) {
+        showLoginAlert("Correo o contraseña incorrectos. Verifica tus credenciales.", false);
+        return;
+      }
+
+      const { data: storeRow, error: storeErr } = await sb
+        .from("stores")
+        .select("*")
+        .eq("owner_id", authData.user.id)
+        .maybeSingle();
+
+      if (storeErr || !storeRow) {
+        await sb.auth.signOut();
+        showLoginAlert("No hay una tienda asignada a esta cuenta.", false);
+        return;
+      }
+
+      if (!isStoreActive(storeRow)) {
+        await sb.auth.signOut();
+        showLoginAlert(
+          "Tu suscripción está suspendida temporalmente. Contacta al administrador para reactivar tu tienda.",
+          true
+        );
+        return;
+      }
+
+      document.getElementById("client-login-alert").classList.add("hidden");
+      activateClientWorkspace(storeRow);
+      showToast(`Bienvenido a ${storeRow.config?.name || "tu tienda"}`);
+    }
+
+    function activateClientWorkspace(client) {
+      activeClientRecord = client;
+      loadedStoreVersion = client.updated_at;
+      activeClientId = client.id;
+      activeClientSlug = client.slug;
+      storeConfig = { ...DEFAULT_STORE_CONFIG, ...(client.config || {}), customDomain: client.custom_domain || client.config?.customDomain || "" };
+      products = Array.isArray(client.products) ? [...client.products] : [];
+
+      document.getElementById("client-login-screen").classList.add("hidden");
+      document.getElementById("client-admin-workspace").classList.remove("hidden");
+
+      document.getElementById("admin-topbar-client-email").textContent = `${client.email} • ?tienda=${client.slug}`;
+      document.getElementById("admin-view-catalog-link").href = `catalogo.html?tienda=${encodeURIComponent(client.slug)}`;
+
+      populateIdentityForm();
+      resetNewProductPreview();
+      updateCategorySuggestions();
+      renderAdminProducts();
+      updateMetricsView();
+      switchTab("metrics");
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    async function checkClientSession() {
+      const sb = await initSupabaseClient();
+      if (sb) {
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          if (session?.user) {
+            const { data: storeRow } = await sb
+              .from("stores")
+              .select("*")
+              .eq("owner_id", session.user.id)
+              .maybeSingle();
+
+            if (storeRow && isStoreActive(storeRow)) {
+              activateClientWorkspace(storeRow);
+              return;
+            }
+            if (storeRow && !isStoreActive(storeRow)) {
+              await sb.auth.signOut();
+              showLoginAlert("Tu cuenta ha sido suspendida por el administrador.", true);
+            }
+          }
+        } catch (e) {
+          console.error("Error verificando sesión:", e);
+        }
+      }
+
+      document.getElementById("client-login-screen").classList.remove("hidden");
+      document.getElementById("client-admin-workspace").classList.add("hidden");
+    }
+
+    async function logoutClient() {
+      const sb = await initSupabaseClient();
+      if (sb) await sb.auth.signOut();
+      activeClientRecord = null;
+      activeClientId = null;
+      document.getElementById("client-login-password").value = "";
+      document.getElementById("client-admin-workspace").classList.add("hidden");
+      document.getElementById("client-login-screen").classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // COMPRESIÓN DE IMÁGENES EN CANVAS PARA NO LLENAR localStorage
+    // =========================================================================
+    function compressImageFile(file, maxWidth = 1000, maxHeight = 1000, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Imagen inválida."));
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth || height > maxHeight) {
+              const ratio = Math.min(maxWidth / width, maxHeight / height);
+              width = Math.round(width * ratio);
+              height = Math.round(height * ratio);
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            // Conservamos transparencia si es PNG pequeño (como logos), sino JPEG optimizado
+            const isPng = file.type === "image/png" && maxWidth <= 450;
+            const dataUrl = isPng
+              ? canvas.toDataURL("image/png")
+              : canvas.toDataURL("image/jpeg", quality);
+            resolve(dataUrl);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN DE PESTAÑAS
+    // =========================================================================
+    let dashboardCharts = { trend: null, categories: null, revenue: null };
+
+    function renderDashboardCharts(client) {
+      if (typeof Chart === "undefined") return;
+
+      // 1. Datos de últimos 7 días
+      const dayLabels = [];
+      const visitSeries = [];
+      const waSeries = [];
+      const dailyMap = client?.stats?.daily || {};
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString("es-ES", { weekday: "short" });
+        dayLabels.push(label.charAt(0).toUpperCase() + label.slice(1));
+
+        visitSeries.push(Number(dailyMap[iso]?.visits) || 0);
+        waSeries.push(Number(dailyMap[iso]?.whatsappClicks) || 0);
+      }
+
+      // 2. Gráfico de Tendencia (Área suave)
+      const trendCtx = document.getElementById("chart-trend")?.getContext("2d");
+      if (trendCtx) {
+        if (dashboardCharts.trend) dashboardCharts.trend.destroy();
+        const gradCyan = trendCtx.createLinearGradient(0, 0, 0, 260);
+        gradCyan.addColorStop(0, "rgba(24, 200, 255, 0.35)");
+        gradCyan.addColorStop(1, "rgba(24, 200, 255, 0.0)");
+
+        const gradWa = trendCtx.createLinearGradient(0, 0, 0, 260);
+        gradWa.addColorStop(0, "rgba(37, 211, 102, 0.30)");
+        gradWa.addColorStop(1, "rgba(37, 211, 102, 0.0)");
+
+        dashboardCharts.trend = new Chart(trendCtx, {
+          type: "line",
+          data: {
+            labels: dayLabels,
+            datasets: [
+              {
+                label: "Visitas",
+                data: visitSeries,
+                borderColor: "#18c8ff",
+                backgroundColor: gradCyan,
+                borderWidth: 2.5,
+                tension: 0.42,
+                fill: true,
+                pointRadius: 3,
+                pointBackgroundColor: "#18c8ff"
+              },
+              {
+                label: "Clics WhatsApp",
+                data: waSeries,
+                borderColor: "#25D366",
+                backgroundColor: gradWa,
+                borderWidth: 2.5,
+                tension: 0.42,
+                fill: true,
+                pointRadius: 3,
+                pointBackgroundColor: "#25D366"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: "rgba(148,163,184,0.08)" }, ticks: { color: "#94a3b8", font: { size: 11 } } },
+              y: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.08)" }, ticks: { color: "#94a3b8", font: { size: 11 }, precision: 0 } }
+            }
+          }
+        });
+      }
+
+      // Agrupar productos por categoría
+      const catCounts = {};
+      const catValues = {};
+      products.forEach(p => {
+        const cat = p.category || "General";
+        catCounts[cat] = (catCounts[cat] || 0) + 1;
+        catValues[cat] = (catValues[cat] || 0) + (Number(p.price) || 0);
+      });
+      const catLabels = Object.keys(catCounts);
+      const palette = ["#18c8ff", "#25D366", "#38bdf8", "#f59e0b", "#a855f7", "#fb7185"];
+
+      // 3. Gráfico Donut de Categorías
+      const catCtx = document.getElementById("chart-categories")?.getContext("2d");
+      if (catCtx) {
+        if (dashboardCharts.categories) dashboardCharts.categories.destroy();
+        dashboardCharts.categories = new Chart(catCtx, {
+          type: "doughnut",
+          data: {
+            labels: catLabels.length ? catLabels : ["Sin productos"],
+            datasets: [{
+              data: catLabels.length ? Object.values(catCounts) : [0],
+              backgroundColor: catLabels.length ? catLabels.map((_, i) => palette[i % palette.length]) : ["#1e293b"],
+              borderColor: "#0d141d",
+              borderWidth: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "66%",
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { color: "#cbd5e1", boxWidth: 10, padding: 14, font: { size: 11, weight: "600" } }
+              }
+            }
+          }
+        });
+      }
+
+      // 4. Gráfico de Barras (Valor por Categoría)
+      const revCtx = document.getElementById("chart-revenue")?.getContext("2d");
+      if (revCtx) {
+        if (dashboardCharts.revenue) dashboardCharts.revenue.destroy();
+        dashboardCharts.revenue = new Chart(revCtx, {
+          type: "bar",
+          data: {
+            labels: catLabels.length ? catLabels : ["Sin datos"],
+            datasets: [{
+              label: `Valor (${storeConfig.currency || "$"})`,
+              data: catLabels.length ? Object.values(catValues) : [0],
+              backgroundColor: catLabels.map((_, i) => palette[i % palette.length] + "cc"),
+              borderRadius: 8,
+              maxBarThickness: 42
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: "#94a3b8", font: { size: 11 } } },
+              y: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.08)" }, ticks: { color: "#94a3b8", font: { size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
+    async function updateMetricsView() {
+      let client = activeClientRecord;
+      if (sbClient && activeClientId) {
+        const { data } = await sbClient.from("stores").select("*").eq("id", activeClientId).maybeSingle();
+        if (data) {
+          client = data;
+          activeClientRecord = data;
+        }
+      }
+      const isBasicPlan = String(client?.plan || "pro").startsWith("basico");
+      const lockedWall = document.getElementById("metrics-locked-wall");
+      const unlockedBox = document.getElementById("metrics-unlocked-content");
+
+      if (isBasicPlan) {
+        if (lockedWall) lockedWall.classList.remove("hidden");
+        if (unlockedBox) unlockedBox.classList.add("hidden");
+        Object.keys(dashboardCharts).forEach(k => {
+          if (dashboardCharts[k]) {
+            dashboardCharts[k].destroy();
+            dashboardCharts[k] = null;
+          }
+        });
+        const qrBox = document.getElementById("store-qr-box");
+        if (qrBox) qrBox.innerHTML = "";
+        ["metric-visits", "metric-wa-clicks", "metric-conversion", "metric-products-count"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = "—";
+        });
+        return;
+      }
+
+      if (lockedWall) lockedWall.classList.add("hidden");
+      if (unlockedBox) unlockedBox.classList.remove("hidden");
+
+      const visits = client?.stats ? Number(client.stats.visits) || 0 : 0;
+      const waClicks = client?.stats ? Number(client.stats.whatsappClicks) || 0 : 0;
+      const categories = new Set(products.map(p => p.category).filter(Boolean));
+      const convRate = visits > 0 ? ((waClicks / visits) * 100).toFixed(1) : "0";
+
+      const elVisits = document.getElementById("metric-visits");
+      const elClicks = document.getElementById("metric-wa-clicks");
+      const elConv = document.getElementById("metric-conversion");
+      const elProds = document.getElementById("metric-products-count");
+      const elCatSub = document.getElementById("metric-categories-subtitle");
+      const elUrl = document.getElementById("metrics-public-url");
+
+      if (elVisits) elVisits.textContent = visits;
+      if (elClicks) elClicks.textContent = waClicks;
+      if (elConv) elConv.textContent = `${convRate}%`;
+      if (elProds) elProds.textContent = products.length;
+      if (elCatSub) elCatSub.textContent = `${categories.size} ${categories.size === 1 ? "categoría" : "categorías"}`;
+      if (elUrl) {
+        const domain = sanitizeCustomDomain(storeConfig.customDomain || "");
+        const fullUrl = domain
+          ? `https://${domain}`
+          : `${window.location.origin}${window.location.pathname.replace(/paneladmin\.html$/i, "catalogo.html")}?tienda=${encodeURIComponent(activeClientSlug)}`;
+        elUrl.textContent = domain ? `https://${domain}` : `catalogo.html?tienda=${activeClientSlug}`;
+        renderStoreQr(fullUrl);
+      }
+
+      renderDashboardCharts(client);
+    }
+
+    function renderStoreQr(url) {
+      const box = document.getElementById("store-qr-box");
+      if (!box || typeof QRCode === "undefined") return;
+      box.innerHTML = "";
+      new QRCode(box, {
+        text: url,
+        width: 46,
+        height: 46,
+        colorDark: "#070b10",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function downloadStoreQr() {
+      const box = document.getElementById("store-qr-box");
+      if (!box) return;
+      const canvas = box.querySelector("canvas");
+      const img = box.querySelector("img");
+      const dataUrl = canvas ? canvas.toDataURL("image/png") : (img ? img.src : "");
+      if (!dataUrl) {
+        showToast("No se pudo generar el QR");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `qr-${activeClientSlug || "tienda"}.png`;
+      a.click();
+      showToast("Código QR descargado");
+    }
+
+    async function toggleProductStock(productId) {
+      if (savingStore) return;
+      const idx = products.findIndex(p => p.id === productId);
+      if (idx === -1) return;
+      const currentlyInStock = products[idx].inStock !== false;
+      products[idx].inStock = !currentlyInStock;
+      if (!await persistSharedData(false)) {
+        products[idx].inStock = currentlyInStock;
+        return;
+      }
+      renderAdminProducts();
+      showToast(products[idx].inStock ? "Producto marcado como Disponible" : "Producto marcado como Agotado");
+    }
+
+    function switchTab(tabName) {
+      const sections = {
+        metrics: document.getElementById("tab-section-metrics"),
+        products: document.getElementById("tab-section-products"),
+        add: document.getElementById("tab-section-add"),
+        identity: document.getElementById("tab-section-identity")
+      };
+      const navBtns = {
+        metrics: document.getElementById("nav-btn-metrics"),
+        products: document.getElementById("nav-btn-products"),
+        add: document.getElementById("nav-btn-add"),
+        identity: document.getElementById("nav-btn-identity")
+      };
+
+      Object.entries(sections).forEach(([key, sec]) => {
+        if (sec) sec.classList.toggle("hidden", key !== tabName);
+      });
+
+      Object.entries(navBtns).forEach(([key, btn]) => {
+        if (!btn) return;
+        const active = key === tabName;
+        btn.classList.toggle("text-[#18c8ff]", active);
+        btn.classList.toggle("text-slate-400", !active);
+        btn.classList.toggle("hover:text-white", !active);
+      });
+
+      if (tabName === "metrics") updateMetricsView();
+      if (tabName === "products") renderAdminProducts();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================================
+    // IDENTIDAD DE TIENDA + VISTA PREVIA EN TIEMPO REAL
+    // =========================================================================
+    function populateIdentityForm() {
+      document.getElementById("input-store-name").value = storeConfig.name || "";
+      document.getElementById("input-store-desc").value = storeConfig.description || "";
+      document.getElementById("input-accent-color").value = storeConfig.accentColor || "#18c8ff";
+      document.getElementById("input-background-color").value = storeConfig.backgroundColor || "#090e13";
+      document.getElementById("input-card-color").value = storeConfig.cardColor || "#0d141d";
+      document.getElementById("input-text-color").value = storeConfig.textColor || "#f8fafc";
+      document.getElementById("input-banner-url").value = storeConfig.bannerUrl || "";
+      document.getElementById("input-profile-url").value = storeConfig.profileUrl || "";
+      document.getElementById("input-logo-url").value = storeConfig.logoUrl || "";
+
+      // Separar código de país del número de WhatsApp
+      const fullPhone = (storeConfig.whatsapp || "").replace(/\D/g, "");
+      const knownCodes = ["593", "51", "52", "57", "54", "34", "56", "1"];
+      const selectEl = document.getElementById("input-whatsapp-code");
+      const numInput = document.getElementById("input-whatsapp-number");
+
+      let matchedCode = "CUSTOM";
+      for (const code of knownCodes) {
+        if (fullPhone.startsWith(code) && fullPhone.length > code.length + 5) {
+          matchedCode = code;
+          break;
+        }
+      }
+
+      selectEl.value = matchedCode;
+      numInput.value = matchedCode === "CUSTOM" ? fullPhone : fullPhone.slice(matchedCode.length);
+
+      // Grupo de WhatsApp
+      document.getElementById("input-show-group").checked = Boolean(storeConfig.showWhatsappGroup);
+      document.getElementById("input-whatsapp-group-url").value = storeConfig.whatsappGroupUrl || "";
+
+      // Dominio propio
+      document.getElementById("input-custom-domain").value = storeConfig.customDomain || "";
+
+      // Redes sociales
+      document.getElementById("input-social-instagram").value = storeConfig.instagramUrl || "";
+      document.getElementById("input-social-tiktok").value = storeConfig.tiktokUrl || "";
+      document.getElementById("input-social-facebook").value = storeConfig.facebookUrl || "";
+
+      updateLiveIdentityPreview();
+    }
+
+    function applyColorPreset(accent, bg, card, text) {
+      document.getElementById("input-accent-color").value = accent;
+      document.getElementById("input-background-color").value = bg;
+      document.getElementById("input-card-color").value = card;
+      document.getElementById("input-text-color").value = text;
+      showToast("Paleta aplicada. Pulsa Guardar para publicar.");
+    }
+
+    function sanitizeCustomDomain(raw) {
+      return String(raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/.*$/, "")
+        .replace(/[^a-z0-9.-]/g, "");
+    }
+
+    function applyDomainSuffix(ext) {
+      const input = document.getElementById("input-custom-domain");
+      let val = sanitizeCustomDomain(input.value).replace(/\.(shop|store|com|net|org|pe)$/i, "");
+      if (!val) {
+        val = (activeClientSlug || "mitienda").replace(/[^a-z0-9-]/g, "");
+      }
+      input.value = `${val}${ext}`;
+      updateLiveIdentityPreview();
+    }
+
+    function copyStorePublicUrl() {
+      const domain = sanitizeCustomDomain(document.getElementById("input-custom-domain").value);
+      const urlToCopy = domain
+        ? `https://${domain}`
+        : `${window.location.origin}${window.location.pathname.replace(/paneladmin\.html$/i, "catalogo.html")}?tienda=${encodeURIComponent(activeClientSlug)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(urlToCopy).then(() => showToast(`Enlace copiado: ${urlToCopy}`));
+      } else {
+        showToast(urlToCopy);
+      }
+    }
+
+    function handleCountryCodeChange() {
+      const code = document.getElementById("input-whatsapp-code").value;
+      const numInput = document.getElementById("input-whatsapp-number");
+      numInput.placeholder = code === "CUSTOM" ? "584121234567" : "999888777";
+    }
+
+    function updateLiveIdentityPreview() {
+      const nameVal = document.getElementById("input-store-name").value.trim() || "MI TIENDA";
+      const descVal = document.getElementById("input-store-desc").value.trim() || "Catálogo online con pedidos directos por WhatsApp";
+      const bannerVal = document.getElementById("input-banner-url").value.trim() || DEFAULT_BANNER_SVG;
+      const profileVal = document.getElementById("input-profile-url").value.trim() || DEFAULT_PROFILE_SVG;
+      const logoVal = document.getElementById("input-logo-url").value.trim() || DEFAULT_LOGO_SVG;
+      const showGroup = document.getElementById("input-show-group").checked;
+
+      // Actualizar Topbar
+      document.getElementById("admin-topbar-store-name").textContent = nameVal;
+      const topLogo = document.getElementById("admin-topbar-logo");
+      topLogo.onerror = function() { this.src = DEFAULT_LOGO_SVG; };
+      topLogo.src = logoVal;
+
+      // Actualizar Vista Previa del Encabezado
+      document.getElementById("preview-store-name").textContent = nameVal;
+      document.getElementById("preview-store-desc").textContent = descVal;
+
+      const pBanner = document.getElementById("preview-banner-img");
+      pBanner.onerror = function() { this.src = DEFAULT_BANNER_SVG; };
+      pBanner.src = bannerVal;
+
+      const pProfile = document.getElementById("preview-profile-img");
+      pProfile.onerror = function() { this.src = DEFAULT_PROFILE_SVG; };
+      pProfile.src = profileVal;
+
+      const pLogo = document.getElementById("preview-logo-img");
+      pLogo.onerror = function() { this.src = DEFAULT_LOGO_SVG; };
+      pLogo.src = logoVal;
+
+      // Mostrar/ocultar campo y botón de grupo de WhatsApp
+      const groupWrapper = document.getElementById("group-link-wrapper");
+      const previewGroupBtn = document.getElementById("preview-group-btn");
+      groupWrapper.classList.toggle("opacity-50", !showGroup);
+      previewGroupBtn.classList.toggle("hidden", !showGroup);
+
+      // Estado del dominio propio
+      const customDomain = sanitizeCustomDomain(document.getElementById("input-custom-domain")?.value || "");
+      const statusBadge = document.getElementById("domain-status-badge");
+      const catalogLink = document.getElementById("admin-view-catalog-link");
+      if (statusBadge) {
+        if (customDomain) {
+          statusBadge.innerHTML = `Dominio configurado: <strong class="text-[#18c8ff]">https://${customDomain}</strong>`;
+        } else {
+          statusBadge.textContent = `Sin dominio propio • Enlace: ?tienda=${activeClientSlug}`;
+        }
+      }
+      if (catalogLink) {
+        catalogLink.href = customDomain
+          ? `catalogo.html?dominio=${encodeURIComponent(customDomain)}`
+          : `catalogo.html?tienda=${encodeURIComponent(activeClientSlug)}`;
+      }
+    }
+
+    async function handleImageFileUpload(event, targetType) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      try {
+        let compressed;
+        if (targetType === "banner") {
+          compressed = await compressImageFile(file, 1200, 420, 0.78);
+          document.getElementById("input-banner-url").value = compressed;
+        } else if (targetType === "profile") {
+          compressed = await compressImageFile(file, 450, 450, 0.82);
+          document.getElementById("input-profile-url").value = compressed;
+        } else if (targetType === "logo") {
+          compressed = await compressImageFile(file, 320, 320, 0.85);
+          document.getElementById("input-logo-url").value = compressed;
+        }
+        updateLiveIdentityPreview();
+        showToast("Imagen cargada y optimizada");
+      } catch (err) {
+        showToast("No se pudo procesar la imagen seleccionada");
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    async function saveStoreIdentity(event) {
+      event.preventDefault();
+      if (savingStore) return;
+
+      const name = document.getElementById("input-store-name").value.trim() || DEFAULT_STORE_CONFIG.name;
+      const description = document.getElementById("input-store-desc").value.trim();
+      const accentColor = document.getElementById("input-accent-color").value;
+      const backgroundColor = document.getElementById("input-background-color").value;
+      const cardColor = document.getElementById("input-card-color").value;
+      const textColor = document.getElementById("input-text-color").value;
+      const countryCode = document.getElementById("input-whatsapp-code").value;
+      const rawNumber = document.getElementById("input-whatsapp-number").value.replace(/\D/g, "");
+      const combinedWhatsapp = countryCode === "CUSTOM" ? rawNumber : `${countryCode}${rawNumber}`;
+      if (!/^[1-9]\d{7,14}$/.test(combinedWhatsapp)) {
+        showToast("Ingresa un número de WhatsApp válido con código de país.");
+        return;
+      }
+
+      const showWhatsappGroup = document.getElementById("input-show-group").checked;
+      const whatsappGroupUrl = document.getElementById("input-whatsapp-group-url").value.trim();
+      const customDomain = sanitizeCustomDomain(document.getElementById("input-custom-domain").value);
+      document.getElementById("input-custom-domain").value = customDomain;
+      const instagramUrl = document.getElementById("input-social-instagram").value.trim();
+      const tiktokUrl = document.getElementById("input-social-tiktok").value.trim();
+      const facebookUrl = document.getElementById("input-social-facebook").value.trim();
+
+      const bannerUrl = document.getElementById("input-banner-url").value.trim() || DEFAULT_BANNER_SVG;
+      const profileUrl = document.getElementById("input-profile-url").value.trim() || DEFAULT_PROFILE_SVG;
+      const logoUrl = document.getElementById("input-logo-url").value.trim() || DEFAULT_LOGO_SVG;
+
+      const previousConfig = storeConfig;
+      storeConfig = {
+        ...storeConfig,
+        name,
+        description,
+        accentColor,
+        backgroundColor,
+        cardColor,
+        textColor,
+        whatsapp: combinedWhatsapp || DEFAULT_STORE_CONFIG.whatsapp,
+        showWhatsappGroup,
+        whatsappGroupUrl,
+        customDomain,
+        instagramUrl,
+        tiktokUrl,
+        facebookUrl,
+        bannerUrl,
+        profileUrl,
+        logoUrl
+      };
+
+      if (!await persistSharedData(true)) {
+        storeConfig = previousConfig;
+        return;
+      }
+      updateLiveIdentityPreview();
+    }
+
+    // =========================================================================
+    // GESTIÓN DE PRODUCTOS: CREAR, BUSCAR, EDITAR Y ELIMINAR
+    // =========================================================================
+    function resetNewProductPreview() {
+      const defaultPreview = createFallbackSvg("Nuevo Producto", "Producto");
+      const img = document.getElementById("new-prod-preview-img");
+      img.src = defaultPreview;
+    }
+
+    function updateNewProductPreviewUrl(url) {
+      const img = document.getElementById("new-prod-preview-img");
+      const fallback = createFallbackSvg("Vista Previa", "Producto");
+      img.onerror = function() { this.src = fallback; };
+      img.src = url.trim() || fallback;
+    }
+
+    async function handleNewProductImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      try {
+        const compressed = await compressImageFile(file, 800, 650, 0.8);
+        document.getElementById("new-prod-image-url").value = compressed;
+        updateNewProductPreviewUrl(compressed);
+        showToast("Imagen de producto cargada");
+      } catch (err) {
+        showToast("Error al procesar la imagen");
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    async function handleCreateProduct(event) {
+      event.preventDefault();
+      if (savingStore) return;
+      if (activeClientRecord?.plan?.startsWith("basico") && products.length >= 20) {
+        showToast("El Plan Básico admite hasta 20 productos.");
+        return;
+      }
+
+      const name = document.getElementById("new-prod-name").value.trim();
+      const price = parseFloat(document.getElementById("new-prod-price").value);
+      const rawOldPrice = parseFloat(document.getElementById("new-prod-old-price").value);
+      const oldPrice = (!isNaN(rawOldPrice) && rawOldPrice > price) ? rawOldPrice : null;
+      const category = document.getElementById("new-prod-category").value.trim() || "General";
+      const description = document.getElementById("new-prod-desc").value.trim();
+      const imageUrl = document.getElementById("new-prod-image-url").value.trim() || createFallbackSvg(name, category);
+
+      if (!name || isNaN(price) || price <= 0) {
+        showToast("Completa un nombre y precio válidos");
+        return;
+      }
+
+      const nextId = products.length > 0 ? Math.max(...products.map(p => Number(p.id) || 0)) + 1 : 1;
+
+      const newProduct = {
+        id: nextId,
+        name,
+        price,
+        oldPrice,
+        category,
+        imageUrl,
+        description
+      };
+
+      products.unshift(newProduct);
+      if (!await persistSharedData(false)) {
+        products = products.filter(product => product !== newProduct);
+        return;
+      }
+
+      // Limpiar formulario
+      document.getElementById("new-product-form").reset();
+      resetNewProductPreview();
+
+      updateCategorySuggestions();
+      renderAdminProducts();
+      showToast(`"${name}" publicado en tu catálogo`);
+    }
+
+    function updateCategorySuggestions() {
+      const datalist = document.getElementById("category-suggestions");
+      const defaults = ["Calzado", "Audio", "Relojes", "Mochilas", "Accesorios", "Tech"];
+      const dynamic = products.map(p => p.category).filter(Boolean);
+      const unique = Array.from(new Set([...defaults, ...dynamic]));
+      datalist.innerHTML = unique.map(c => `<option value="${escapeHtml(c)}">`).join("");
+    }
+
+    function handleAdminSearch(val) {
+      adminSearchQuery = val;
+      document.getElementById("admin-clear-search-btn").classList.toggle("hidden", val.trim().length === 0);
+      renderAdminProducts();
+    }
+
+    function clearAdminSearch() {
+      const input = document.getElementById("admin-search-input");
+      input.value = "";
+      handleAdminSearch("");
+      input.focus();
+    }
+
+    function renderAdminProducts() {
+      const grid = document.getElementById("admin-products-grid");
+      const emptyBox = document.getElementById("admin-empty-inventory");
+      const tabBadge = document.getElementById("tab-products-badge");
+      const invBadge = document.getElementById("inventory-count-pill");
+
+      if (tabBadge) tabBadge.textContent = products.length;
+      if (invBadge) invBadge.textContent = products.length;
+
+      const q = adminSearchQuery.trim().toLowerCase();
+      const filtered = products.filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        (p.category && p.category.toLowerCase().includes(q)) ||
+        (p.description && p.description.toLowerCase().includes(q))
+      );
+
+      if (filtered.length === 0) {
+        grid.classList.add("hidden");
+        emptyBox.classList.remove("hidden");
+        emptyBox.classList.add("flex");
+        return;
+      }
+
+      grid.classList.remove("hidden");
+      emptyBox.classList.add("hidden");
+      emptyBox.classList.remove("flex");
+
+      grid.innerHTML = filtered.map(product => {
+        const fallback = createFallbackSvg(product.name, product.category || "Producto");
+        const inStock = product.inStock !== false;
+        return `
+          <article class="bg-[#090e13] border border-[#1e293b] hover:border-[#18c8ff]/50 rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between gap-2.5 transition-all ${inStock ? "" : "opacity-80"}">
+            <div>
+              <!-- Imagen limpia -->
+              <div class="relative w-full aspect-[4/3] rounded-xl bg-[#111820] overflow-hidden border border-[#1e293b]">
+                <img
+                  src="${escapeHtml(product.imageUrl || fallback)}"
+                  alt="${escapeHtml(product.name)}"
+                  data-fallback="${escapeHtml(fallback)}"
+                  onerror="this.onerror=null;this.src=this.dataset.fallback"
+                  class="w-full h-full object-cover ${inStock ? "" : "grayscale"}"
+                />
+                <button
+                  type="button"
+                  onclick="toggleProductStock(${product.id})"
+                  class="absolute top-2 right-2 px-2.5 py-1 rounded-full text-[10px] font-extrabold flex items-center gap-1.5 backdrop-blur-md border cursor-pointer transition-all ${
+                    inStock
+                      ? "bg-emerald-950/80 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900"
+                      : "bg-red-950/85 border-red-500/50 text-red-300 hover:bg-red-900"
+                  }"
+                  title="Toca para cambiar entre Disponible y Agotado"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full ${inStock ? "bg-emerald-400" : "bg-red-400"}"></span>
+                  <span>${inStock ? "Disponible" : "Agotado"}</span>
+                </button>
+              </div>
+
+              <!-- Categoría, Nombre, Precio y Extracto de descripción -->
+              <div class="mt-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#111820] border border-[#1e293b] text-[#18c8ff] text-[11px] font-bold">
+                    ${escapeHtml(product.category || "General")}
+                  </span>
+                  <span class="text-base font-extrabold text-[#18c8ff]">
+                    ${escapeHtml(storeConfig.currency || "$")} ${Number(product.price).toFixed(2)}
+                  </span>
+                </div>
+
+                <h3 class="text-white font-bold text-sm sm:text-base truncate" title="${escapeHtml(product.name)}">
+                  ${escapeHtml(product.name)}
+                </h3>
+
+                <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                  ${product.description || "Sin descripción detallada."}
+                </p>
+              </div>
+            </div>
+
+            <!-- Botones de Acción: Editar y Eliminar -->
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#1e293b]">
+              <button
+                type="button"
+                onclick="openEditProductModal(${product.id})"
+                class="py-2 px-3 rounded-xl bg-[#111820] hover:bg-[#192430] text-white hover:text-[#18c8ff] border border-[#1e293b] hover:border-[#18c8ff]/50 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-[#18c8ff]"></i>
+                <span>Editar</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="requestDeleteProduct(${product.id})"
+                class="py-2 px-3 rounded-xl bg-[#111820] hover:bg-red-950/50 text-slate-300 hover:text-red-400 border border-[#1e293b] hover:border-red-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Eliminar</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // MODAL DE EDICIÓN DE PRODUCTO EXISTENTE
+    // =========================================================================
+    function openEditProductModal(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+
+      document.getElementById("edit-prod-id").value = product.id;
+      document.getElementById("edit-prod-name").value = product.name;
+      document.getElementById("edit-prod-price").value = Number(product.price).toFixed(2);
+      document.getElementById("edit-prod-old-price").value = (product.oldPrice && Number(product.oldPrice) > Number(product.price)) ? Number(product.oldPrice).toFixed(2) : "";
+      document.getElementById("edit-prod-category").value = product.category || "";
+      document.getElementById("edit-prod-desc").value = product.description || "";
+      document.getElementById("edit-prod-image-url").value = product.imageUrl || "";
+
+      updateEditProductPreviewUrl(product.imageUrl || "");
+
+      document.getElementById("edit-product-modal").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeEditProductModal() {
+      document.getElementById("edit-product-modal").classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+
+    function updateEditProductPreviewUrl(url) {
+      const img = document.getElementById("edit-prod-preview-img");
+      const fallback = createFallbackSvg("Producto", "Producto");
+      img.onerror = function() { this.src = fallback; };
+      img.src = url.trim() || fallback;
+    }
+
+    async function handleEditProductImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      try {
+        const compressed = await compressImageFile(file, 800, 650, 0.8);
+        document.getElementById("edit-prod-image-url").value = compressed;
+        updateEditProductPreviewUrl(compressed);
+        showToast("Nueva fotografía cargada");
+      } catch (err) {
+        showToast("No se pudo procesar la fotografía");
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    async function handleSaveEditedProduct(event) {
+      event.preventDefault();
+      if (savingStore) return;
+
+      const id = Number(document.getElementById("edit-prod-id").value);
+      const index = products.findIndex(p => p.id === id);
+      if (index === -1) return;
+
+      const name = document.getElementById("edit-prod-name").value.trim();
+      const price = parseFloat(document.getElementById("edit-prod-price").value);
+      const rawOldPrice = parseFloat(document.getElementById("edit-prod-old-price").value);
+      const oldPrice = (!isNaN(rawOldPrice) && rawOldPrice > price) ? rawOldPrice : null;
+      const category = document.getElementById("edit-prod-category").value.trim() || "General";
+      const description = document.getElementById("edit-prod-desc").value.trim();
+      const imageUrl = document.getElementById("edit-prod-image-url").value.trim() || createFallbackSvg(name, category);
+
+      if (!name || isNaN(price) || price <= 0) {
+        showToast("Ingresa un nombre y precio válidos");
+        return;
+      }
+
+      const previousProduct = products[index];
+      products[index] = {
+        ...products[index],
+        name,
+        price,
+        oldPrice,
+        category,
+        description,
+        imageUrl
+      };
+
+      if (!await persistSharedData(false)) {
+        products[index] = previousProduct;
+        return;
+      }
+      updateCategorySuggestions();
+      renderAdminProducts();
+      closeEditProductModal();
+      showToast(`Producto "${name}" actualizado`);
+    }
+
+    // =========================================================================
+    // CONFIRMACIÓN RÁPIDA (ELIMINAR PRODUCTO)
+    // =========================================================================
+    function openConfirmModal(title, text, actionLabel, onConfirm) {
+      document.getElementById("confirm-modal-title").textContent = title;
+      document.getElementById("confirm-modal-text").textContent = text;
+      const btn = document.getElementById("confirm-modal-action-btn");
+      btn.textContent = actionLabel;
+      pendingConfirmCallback = onConfirm;
+
+      btn.onclick = () => {
+        if (typeof pendingConfirmCallback === "function") {
+          pendingConfirmCallback();
+        }
+        closeConfirmModal();
+      };
+
+      document.getElementById("confirm-modal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirm-modal").classList.add("hidden");
+      pendingConfirmCallback = null;
+    }
+
+    function requestDeleteProduct(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+
+      openConfirmModal(
+        "¿Eliminar producto?",
+        `Se eliminará "${product.name}" de tu catálogo público de forma inmediata.`,
+        "Sí, eliminar",
+        async () => {
+          if (savingStore) return;
+          const previousProducts = products;
+          products = products.filter(p => p.id !== productId);
+          if (!await persistSharedData(false)) {
+            products = previousProducts;
+            return;
+          }
+          updateCategorySuggestions();
+          renderAdminProducts();
+          showToast(`"${product.name}" eliminado del catálogo`);
+        }
+      );
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById("toast-notification");
+      const msgEl = document.getElementById("toast-message");
+      msgEl.textContent = message;
+
+      toast.classList.remove("opacity-0", "translate-y-3");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-3");
+      }, 2400);
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    // INICIALIZACIÓN Y SINCRONIZACIÓN CON SUPERADMIN EN TIEMPO REAL
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      await checkClientSession();
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

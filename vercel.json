@@ -1,0 +1,82 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?ventasya\\.online"
+        }
+      ],
+      "destination": "/landig.html"
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "host",
+          "value": "(www\\.)?ventasya\\.online"
+        },
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        },
+        {
+          "type": "host",
+          "value": "localhost.*"
+        }
+      ],
+      "destination": "/catalogo.html"
+    },
+    {
+      "source": "/panel",
+      "destination": "/paneladmin.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/panelmadre.html"
+    },
+    {
+      "source": "/catalogo",
+      "destination": "/catalogo.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    },
+    {
+      "source": "/(panel|admin|paneladmin.html|panelmadre.html)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
+}

@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ventasya.online | Crea tu tienda online y vende por WhatsApp</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <meta name="description" content="ventasya.online te permite crear tu catálogo online, recibir pedidos por WhatsApp y administrar tus productos desde un panel simple." />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="/assets/lucide.js"></script>
+  <style>
+    :root {
+      --accent: #18c8ff;
+      --accent-glow: rgba(24, 200, 255, 0.30);
+    }
+
+    html { scroll-behavior: smooth; }
+    section[id] { scroll-margin-top: 5.5rem; }
+
+    body {
+      background-color: #070b10;
+      color: #f8fafc;
+      font-family: "Inter", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    }
+
+    /* Barra de progreso de scroll */
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 60;
+      background: linear-gradient(90deg, #18c8ff, #38bdf8, #0284c7);
+      box-shadow: 0 0 12px var(--accent-glow);
+      transition: width 0.08s linear;
+    }
+
+    /* Fondo ambiental animado */
+    .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 15%, #000 40%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 15%, #000 40%, transparent 100%);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-16px) scale(1.04); }
+    }
+    .animate-float-slow {
+      animation: floatSlow 7s ease-in-out infinite;
+    }
+
+    @keyframes shimmerText {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .text-shimmer {
+      background: linear-gradient(90deg, #18c8ff, #bae6fd, #38bdf8, #18c8ff);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmerText 5s ease infinite;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Tarjetas interactivas */
+    .feature-card {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(24, 200, 255, 0.45);
+      box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.7), 0 0 24px -8px rgba(24, 200, 255, 0.18);
+    }
+
+    /* Botón CTA principal */
+    .btn-neon {
+      background: linear-gradient(135deg, #18c8ff, #0ea5e9);
+      color: #04101b;
+      box-shadow: 0 8px 28px -4px rgba(24, 200, 255, 0.38);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-neon:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 12px 34px -4px rgba(24, 200, 255, 0.52);
+      transform: translateY(-1px);
+    }
+    .btn-neon:active { transform: scale(0.97); }
+
+    /* Acordeón FAQ suave */
+    .faq-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .faq-item[data-open="true"] .faq-content {
+      grid-template-rows: 1fr;
+    }
+    .faq-item[data-open="true"] .faq-chevron {
+      transform: rotate(180deg);
+      color: #18c8ff;
+    }
+    .faq-item[data-open="true"] {
+      border-color: rgba(24, 200, 255, 0.4);
+    }
+
+    /* Respetar preferencia de movimiento reducido */
+    @media (prefers-reduced-motion: reduce) {
+      .animate-float-slow, .text-shimmer { animation: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-brand selection:text-ink">
+  <div id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Fondo decorativo global -->
+  <div class="fixed inset-0 -z-20 pointer-events-none overflow-hidden" aria-hidden="true">
+    <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full bg-brand/10 blur-[130px] animate-float-slow"></div>
+    <div class="absolute top-[45%] -right-40 w-[420px] h-[420px] rounded-full bg-emerald-500/10 blur-[140px]"></div>
+    <div class="absolute inset-0 hero-grid"></div>
+  </div>
+
+  <!-- Navegación -->
+  <header id="main-header" class="sticky top-0 z-40 bg-ink/75 backdrop-blur-xl border-b border-line/70 transition-all duration-300">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+      <a href="#inicio" class="flex items-center gap-2.5 font-black text-xl group">
+        <img src="logo.png" alt="ventasya.online logo" class="w-9 h-9 object-contain group-hover:scale-105 transition-transform" />
+        <span class="tracking-tight">ventasya<span class="text-brand">.online</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-300">
+        <a href="#beneficios" class="hover:text-brand transition-colors">Beneficios</a>
+        <a href="#como-funciona" class="hover:text-brand transition-colors">Cómo funciona</a>
+        <a href="#precios" class="hover:text-brand transition-colors">Precios</a>
+        <a href="#preguntas" class="hover:text-brand transition-colors">Preguntas</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <a href="/panel" class="hidden lg:inline-flex min-h-[42px] items-center gap-1.5 px-3.5 rounded-xl border border-line text-slate-200 hover:border-brand/60 hover:text-white text-xs font-bold transition-colors">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-brand"></i>
+          Mi Panel
+        </a>
+        <a href="#contacto" class="hidden sm:inline-flex min-h-[42px] items-center px-4 rounded-xl btn-neon font-extrabold text-sm">
+          Quiero ventasya.online
+        </a>
+        <button type="button" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu"
+                class="md:hidden w-11 h-11 rounded-xl border border-line bg-card/80 flex items-center justify-center hover:border-brand transition-colors">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-menu" class="hidden md:hidden border-t border-line bg-ink/95 backdrop-blur-xl px-4 py-3 space-y-1 text-sm font-semibold">
+      <a href="#beneficios" class="block py-3 px-3 rounded-xl hover:bg-card hover:text-brand transition-colors">Beneficios</a>
+      <a href="#como-funciona" class="block py-3 px-3 rounded-xl hover:bg-card hover:text-brand transition-colors">Cómo funciona</a>
+      <a href="#precios" class="block py-3 px-3 rounded-xl hover:bg-card hover:text-brand transition-colors">Precios</a>
+      <a href="#preguntas" class="block py-3 px-3 rounded-xl hover:bg-card hover:text-brand transition-colors">Preguntas</a>
+      <a href="/panel" class="block py-3 px-3 rounded-xl hover:bg-card text-slate-200 transition-colors">Mi Panel Admin</a>
+      <a href="#contacto" class="block mt-2 py-3 px-3 rounded-xl btn-neon text-center font-extrabold sm:hidden">Quiero ventasya.online</a>
+    </nav>
+  </header>
+
+  <main id="inicio">
+
+    <!-- Hero -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 md:py-20 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <!-- Texto Hero -->
+      <div class="lg:col-span-6 reveal is-visible">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand/10 border border-brand/35 text-brand text-xs font-bold uppercase tracking-wider">
+          <span class="w-2 h-2 rounded-full bg-brand animate-pulse"></span>
+          Tu tienda online en minutos
+        </span>
+
+        <h1 class="mt-5 text-[clamp(2.1rem,5.2vw,3.65rem)] font-black leading-[1.08] tracking-tight">
+          Vende más con tu <span class="text-shimmer">catálogo online</span> y pedidos por WhatsApp
+        </h1>
+
+        <p class="mt-5 text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl">
+          ventasya.online te da una tienda con link propio, carrito de compras y envío de pedidos directo a tu WhatsApp. Sin programar y sin comisiones por venta.
+        </p>
+
+        <div class="mt-8 flex flex-col sm:flex-row gap-3">
+          <a href="#contacto" class="min-h-[50px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl btn-neon font-extrabold text-sm sm:text-base">
+            <span>Empieza hoy</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+          </div>
+
+      </div>
+
+      <aside class="lg:col-span-6 rounded-3xl bg-card border border-line p-6 sm:p-8">
+        <img src="/logo.png" alt="ventasya.online" class="w-16 h-16 object-contain mb-5" />
+        <h2 class="text-xl sm:text-2xl font-extrabold">Tu tienda, en un solo enlace</h2>
+        <ul class="mt-5 space-y-3 text-slate-300">
+          <li class="flex items-center gap-3"><i data-lucide="package" class="w-5 h-5 shrink-0 text-brand"></i>Publica tus productos, fotos y precios.</li>
+          <li class="flex items-center gap-3"><i data-lucide="shopping-cart" class="w-5 h-5 shrink-0 text-brand"></i>Tus clientes arman el pedido en el carrito.</li>
+          <li class="flex items-center gap-3"><i data-lucide="message-circle" class="w-5 h-5 shrink-0 text-brand"></i>Recibes el pedido por WhatsApp.</li>
+        </ul>
+        <a href="/panel" class="mt-6 inline-flex min-h-[44px] items-center gap-2 text-brand font-bold">Entrar a mi panel <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+      </aside>
+    </section>
+
+    <!-- Beneficios -->
+    <section id="beneficios" class="border-t border-line bg-card/30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+        <div class="text-center max-w-2xl mx-auto reveal">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand">Potencia tus ventas</span>
+          <h2 class="mt-2 text-[clamp(1.75rem,4vw+0.5rem,2.5rem)] font-black">Todo lo que necesitas para vender online</h2>
+          <p class="mt-3 text-slate-400">Un sistema pensado para negocios que quieren vender rápido sin complicarse.</p>
+        </div>
+
+        <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div class="feature-card reveal p-6 rounded-2xl bg-card border border-line">
+            <div class="w-12 h-12 rounded-xl bg-brand/10 border border-brand/25 flex items-center justify-center text-brand">
+              <i data-lucide="store" class="w-6 h-6"></i>
+            </div>
+            <h3 class="mt-4 font-extrabold text-lg">Tienda con link propio</h3>
+            <p class="mt-2 text-sm text-slate-400 leading-relaxed">Cada negocio tiene su catálogo público listo para compartir en Instagram, TikTok y WhatsApp.</p>
+          </div>
+
+          <div class="feature-card reveal p-6 rounded-2xl bg-card border border-line" style="transition-delay: 60ms;">
+            <div class="w-12 h-12 rounded-xl bg-brand/10 border border-brand/25 flex items-center justify-center text-brand">
+              <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+            </div>
+            <h3 class="mt-4 font-extrabold text-lg">Carrito de compras</h3>
+            <p class="mt-2 text-sm text-slate-400 leading-relaxed">Tus clientes eligen productos, cantidades y arman su pedido en segundos desde PC o celular.</p>
+          </div>
+
+          <div class="feature-card reveal p-6 rounded-2xl bg-card border border-line" style="transition-delay: 120ms;">
+            <div class="w-12 h-12 rounded-xl bg-brand/10 border border-brand/25 flex items-center justify-center text-brand">
+              <i data-lucide="message-circle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="mt-4 font-extrabold text-lg">Pedidos a WhatsApp</h3>
+            <p class="mt-2 text-sm text-slate-400 leading-relaxed">El pedido llega directo a tu número, ordenado y con el total calculado listo para confirmar.</p>
+          </div>
+
+          <div class="feature-card reveal p-6 rounded-2xl bg-card border border-line">
+            <div class="w-12 h-12 rounded-xl bg-brand/10 border border-brand/25 flex items-center justify-center text-brand">
+              <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+            </div>
+            <h3 class="mt-4 font-extrabold text-lg">Panel de administración</h3>
+            <p class="mt-2 text-sm text-slate-400 leading-relaxed">Agrega, edita y oculta productos, personaliza colores y configura tu tienda desde un solo lugar.</p>
+          </div>
+
+          <div class="feature-card reveal p-6 rounded-2xl bg-card border border-line" style="transition-delay: 60ms;">
+            <div class="w-12 h-12 rounded-xl bg-brand/10 border border-brand/25 flex items-center justify-center text-brand">
+              <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+            <h3 class="mt-4 font-extrabold text-lg">Grupo de WhatsApp opcional</h3>
+            <p class="mt-2 text-sm text-slate-400 leading-relaxed">Si lo activas, tus clientes pueden unirse a tu comunidad. Si no lo configuras, el botón no aparece.</p>
+          </div>
+
+          <div class="feature-card reveal p-6 rounded-2xl bg-card border border-line" style="transition-delay: 120ms;">
+            <div class="w-12 h-12 rounded-xl bg-brand/10 border border-brand/25 flex items-center justify-center text-brand">
+              <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+            </div>
+            <h3 class="mt-4 font-extrabold text-lg">Estadísticas de visitas</h3>
+            <p class="mt-2 text-sm text-slate-400 leading-relaxed">Ve cuántas personas visitan tu catálogo y cuántas hacen clic en enviar pedido por WhatsApp.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cómo funciona (Interactivo) -->
+    <section id="como-funciona" class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+      <div class="text-center max-w-2xl mx-auto reveal">
+        <span class="text-xs font-bold uppercase tracking-widest text-brand">Paso a paso</span>
+        <h2 class="mt-2 text-[clamp(1.75rem,4vw+0.5rem,2.5rem)] font-black">Cómo funciona</h2>
+        <p class="mt-3 text-slate-400">Haz clic en cada paso para ver cómo lanzas tu tienda hoy mismo.</p>
+      </div>
+
+      <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <button type="button" onclick="selectStep(1)" data-step="1" class="step-card text-left p-6 rounded-2xl bg-card border-2 border-brand transition-all reveal cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-brand text-ink font-black flex items-center justify-center">1</span>
+            <span class="text-xs font-bold text-brand uppercase tracking-wider step-tag">Activo</span>
+          </div>
+          <h3 class="mt-4 font-extrabold text-lg">Te creamos tu cuenta</h3>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">Elegimos el nombre de tu tienda, tu enlace personalizado y tus credenciales de acceso.</p>
+        </button>
+
+        <button type="button" onclick="selectStep(2)" data-step="2" class="step-card text-left p-6 rounded-2xl bg-card border border-line hover:border-brand/50 transition-all reveal cursor-pointer" style="transition-delay: 80ms;">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-brand/15 text-brand font-black flex items-center justify-center step-num">2</span>
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider step-tag hidden">Activo</span>
+          </div>
+          <h3 class="mt-4 font-extrabold text-lg">Cargas tus productos</h3>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">Subes fotos, precios, descripciones y categorías desde el panel. Tú controlas qué se muestra.</p>
+        </button>
+
+        <button type="button" onclick="selectStep(3)" data-step="3" class="step-card text-left p-6 rounded-2xl bg-card border border-line hover:border-brand/50 transition-all reveal cursor-pointer" style="transition-delay: 160ms;">
+          <div class="flex items-center justify-between">
+            <span class="w-10 h-10 rounded-xl bg-brand/15 text-brand font-black flex items-center justify-center step-num">3</span>
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider step-tag hidden">Activo</span>
+          </div>
+          <h3 class="mt-4 font-extrabold text-lg">Compartes tu enlace</h3>
+          <p class="mt-2 text-sm text-slate-400 leading-relaxed">Pones el enlace en tus redes y empiezas a recibir pedidos ordenados por WhatsApp.</p>
+        </button>
+      </div>
+
+      <!-- Barra de detalle del paso seleccionado -->
+      <div id="step-detail-banner" class="mt-6 p-4 sm:p-5 rounded-2xl bg-card/80 border border-brand/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 reveal">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
+            <span id="step-detail-icon"><i data-lucide="user-check" class="w-5 h-5"></i></span>
+          </div>
+          <div>
+            <p id="step-detail-title" class="font-bold text-sm sm:text-base text-white">Paso 1: Configuración inicial en minutos</p>
+            <p id="step-detail-desc" class="text-xs sm:text-sm text-slate-400">Recibes tu acceso al panel administrador y tu link público listo para personalizar.</p>
+          </div>
+        </div>
+        <a href="#contacto" class="shrink-0 text-xs font-extrabold text-brand hover:underline flex items-center gap-1">
+          <span>Solicitar acceso</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+    </section>
+
+    <!-- Precios con Switch Mensual / Anual -->
+    <section id="precios" class="border-t border-line bg-card/30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+        <div class="text-center max-w-2xl mx-auto reveal">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand">Transparencia total</span>
+          <h2 class="mt-2 text-[clamp(1.75rem,4vw+0.5rem,2.5rem)] font-black">Planes simples</h2>
+          <p class="mt-3 text-slate-400">Pagas una tarifa fija. Sin comisiones ocultas por cada venta.</p>
+
+          <!-- Toggle Mensual / Anual / Permanente -->
+          <div class="mt-6 inline-flex flex-wrap justify-center items-center gap-1 p-1.5 rounded-2xl bg-ink border border-line">
+            <button type="button" id="bill-monthly" onclick="setBilling('monthly')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-brand text-ink transition-all cursor-pointer">
+              Mensual
+            </button>
+            <button type="button" id="bill-annual" onclick="setBilling('annual')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+              <span>Anual</span>
+              <span class="px-2 py-0.5 rounded-full bg-ink text-brand border border-brand/40 text-[10px] font-black">-20%</span>
+            </button>
+            <button type="button" id="bill-lifetime" onclick="setBilling('lifetime')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+              <span>Permanente</span>
+              <span class="px-2 py-0.5 rounded-full bg-ink text-brand border border-brand/40 text-[10px] font-black">1 pago</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="feature-card reveal p-5 sm:p-7 rounded-2xl min-w-0 bg-card border border-line flex flex-col">
+            <p class="font-extrabold text-lg">Básico</p>
+            <p class="mt-4 text-4xl font-black tabular-nums">
+              <span class="plan-price" data-monthly="S/ 5" data-annual="S/ 48" data-lifetime="S/ 59">S/ 5</span>
+              <span class="plan-period text-base text-slate-400 font-semibold"> /mes</span>
+            </p>
+            <p class="plan-subtext hidden text-xs text-slate-400 font-semibold mt-1" data-annual="Equivale a S/ 4 /mes" data-lifetime="Acceso de por vida"></p>
+            <ul class="mt-6 space-y-3 text-sm text-slate-300 flex-1">
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Catálogo estándar</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Pedidos por WhatsApp</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Máximo 20 productos</li>
+            </ul>
+            <a href="#contacto" onclick="prefillPlan('Básico')" class="mt-8 py-3 rounded-xl border border-line font-bold text-center hover:border-brand hover:text-brand transition-colors">Elegir Básico</a>
+          </div>
+
+          <div class="feature-card reveal p-5 sm:p-7 rounded-2xl min-w-0 bg-card border-2 border-brand flex flex-col relative shadow-[0_0_32px_-12px_rgba(24,200,255,0.35)]" style="transition-delay: 80ms;">
+            <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-brand text-ink text-xs font-black shadow-md">Más popular</span>
+            <p class="font-extrabold text-lg">Pro</p>
+            <p class="mt-4 text-4xl font-black text-brand tabular-nums">
+              <span class="plan-price" data-monthly="S/ 10" data-annual="S/ 96" data-lifetime="S/ 119">S/ 10</span>
+              <span class="plan-period text-base text-slate-400 font-semibold"> /mes</span>
+            </p>
+            <p class="plan-subtext hidden text-xs text-brand/80 font-semibold mt-1" data-annual="Equivale a S/ 8 /mes" data-lifetime="Acceso de por vida"></p>
+            <ul class="mt-6 space-y-3 text-sm text-slate-300 flex-1">
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Todo lo del Básico</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Productos ilimitados</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Grupo de WhatsApp (WA)</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Código QR + Métricas</li>
+            </ul>
+            <a href="#contacto" onclick="prefillPlan('Pro')" class="mt-8 py-3 rounded-xl btn-neon font-extrabold text-center">Elegir Pro</a>
+          </div>
+
+          <div class="feature-card reveal p-5 sm:p-7 rounded-2xl min-w-0 bg-card border border-line flex flex-col" style="transition-delay: 160ms;">
+            <p class="font-extrabold text-lg">Pro + Dominio</p>
+            <p class="mt-4 text-4xl font-black tabular-nums">
+              <span class="plan-price" data-monthly="S/ 20" data-annual="S/ 192" data-lifetime="S/ 199">S/ 20</span>
+              <span class="plan-period text-base text-slate-400 font-semibold"> /mes</span>
+            </p>
+            <p class="plan-subtext hidden text-xs text-slate-400 font-semibold mt-1" data-annual="Equivale a S/ 16 /mes" data-lifetime="Acceso de por vida"></p>
+            <ul class="mt-6 space-y-3 text-sm text-slate-300 flex-1">
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Todo lo del Pro</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> <span>Dominio propio <strong class="text-white">.shop</strong> o <strong class="text-white">.store</strong> incluido</span></li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Varias sucursales o marcas</li>
+              <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-brand shrink-0 mt-0.5"></i> Soporte prioritario</li>
+            </ul>
+            <a href="#contacto" onclick="prefillPlan('Pro + Dominio')" class="mt-8 py-3 rounded-xl border border-line font-bold text-center hover:border-brand hover:text-brand transition-colors">Elegir con Dominio</a>
+          </div>
+        </div>
+
+        <!-- Configurador Interactivo de Dominio Propio (.shop / .store) -->
+        <div class="mt-10 p-6 sm:p-8 rounded-3xl bg-card border border-brand/35 shadow-[0_0_32px_-14px_rgba(24,200,255,0.25)] reveal">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-5">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/10 border border-brand/30 text-brand text-[11px] font-bold uppercase tracking-wider">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i> Dominio propio incluido
+              </span>
+              <h3 class="mt-3 text-xl sm:text-2xl font-black text-white">Estrena tu dominio <span class="text-brand">.shop</span> o <span class="text-brand">.store</span></h3>
+              <p class="mt-2 text-sm text-slate-400 leading-relaxed">Dale más confianza a tus clientes con una dirección web profesional para tu tienda.</p>
+            </div>
+
+            <div class="lg:col-span-7 min-w-0 space-y-3">
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="flex-1 flex items-center bg-ink border border-line focus-within:border-brand rounded-xl px-3.5 py-2.5 transition-colors">
+                  <span class="text-xs sm:text-sm text-slate-500 font-semibold select-none">https://</span>
+                  <input
+                    type="text"
+                    id="domain-name-input" aria-label="Nombre de dominio" maxlength="63"
+                    oninput="updateDomainPreview()"
+                    placeholder="tunegocio"
+                    class="w-0 flex-1 bg-transparent text-sm sm:text-base font-bold text-white placeholder-slate-500 focus:outline-none px-1 min-w-0"
+                  />
+                  <div class="flex items-center gap-1 shrink-0 bg-card border border-line rounded-lg p-0.5">
+                    <button type="button" id="ext-shop" onclick="setDomainExt('.shop')" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-brand text-ink transition-all cursor-pointer">.shop</button>
+                    <button type="button" id="ext-store" onclick="setDomainExt('.store')" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer">.store</button>
+                  </div>
+                </div>
+
+                <button type="button" onclick="requestDomain()" class="px-5 py-3 rounded-xl btn-neon font-extrabold text-xs sm:text-sm shrink-0 cursor-pointer">
+                  Consultar dominio
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-ink/80 border border-line/80 text-xs">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                  <span class="text-slate-400">Enlace solicitado:</span>
+                  <strong id="domain-live-preview" class="text-brand font-extrabold break-all"></strong>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preguntas Frecuentes (Acordeón animado) -->
+    <section id="preguntas" class="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+      <h2 class="text-[clamp(1.75rem,4vw+0.5rem,2.5rem)] font-black text-center reveal">Preguntas frecuentes</h2>
+      <div class="mt-10 space-y-3.5 reveal">
+        <div class="faq-item rounded-2xl bg-card border border-line transition-colors" data-open="true">
+          <button type="button" onclick="toggleFaq(this)" class="w-full p-5 text-left font-bold flex items-center justify-between gap-4 cursor-pointer">
+            <span>¿Necesito saber programar?</span>
+            <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform duration-300 shrink-0"></i>
+          </button>
+          <div class="faq-content">
+            <div class="overflow-hidden">
+              <p class="px-5 pb-5 text-sm text-slate-400 leading-relaxed">No. Todo se maneja desde un panel visual con formularios simples para subir fotos, precios y colores.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-2xl bg-card border border-line transition-colors" data-open="false">
+          <button type="button" onclick="toggleFaq(this)" class="w-full p-5 text-left font-bold flex items-center justify-between gap-4 cursor-pointer">
+            <span>¿Cobran comisión por venta?</span>
+            <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform duration-300 shrink-0"></i>
+          </button>
+          <div class="faq-content">
+            <div class="overflow-hidden">
+              <p class="px-5 pb-5 text-sm text-slate-400 leading-relaxed">No. El 100% de tus ventas es para ti. Solo pagas la tarifa fija de tu plan.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-2xl bg-card border border-line transition-colors" data-open="false">
+          <button type="button" onclick="toggleFaq(this)" class="w-full p-5 text-left font-bold flex items-center justify-between gap-4 cursor-pointer">
+            <span>¿Los pedidos llegan a mi WhatsApp?</span>
+            <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform duration-300 shrink-0"></i>
+          </button>
+          <div class="faq-content">
+            <div class="overflow-hidden">
+              <p class="px-5 pb-5 text-sm text-slate-400 leading-relaxed">Sí. El cliente arma su carrito y al confirmar se abre WhatsApp con el detalle completo listo para enviártelo.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item rounded-2xl bg-card border border-line transition-colors" data-open="false">
+          <button type="button" onclick="toggleFaq(this)" class="w-full p-5 text-left font-bold flex items-center justify-between gap-4 cursor-pointer">
+            <span>¿Puedo cambiar de plan después?</span>
+            <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 transition-transform duration-300 shrink-0"></i>
+          </button>
+          <div class="faq-content">
+            <div class="overflow-hidden">
+              <p class="px-5 pb-5 text-sm text-slate-400 leading-relaxed">Sí, puedes subir o bajar de plan cuando tu negocio lo necesite, sin penalidades.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contacto Interactivo -->
+    <section id="contacto" class="border-t border-line bg-card/30">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-20 text-center reveal">
+        <h2 class="text-[clamp(1.75rem,4vw+0.5rem,2.5rem)] font-black">¿Listo para vender más?</h2>
+        <p class="mt-3 text-slate-300">Escribe el nombre de tu tienda (opcional) y consulta por WhatsApp.</p>
+
+        <div class="mt-8 max-w-md mx-auto flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            id="lead-store-name" aria-label="Nombre de tu tienda"
+            placeholder="Nombre de tu tienda"
+            class="min-w-0 flex-1 px-4 py-3.5 rounded-xl bg-ink border border-line text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand transition-colors"
+          />
+          <button
+            type="button"
+            id="sales-contact-button" disabled onclick="contactViaWhatsapp()"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#25D366] hover:brightness-110 active:scale-95 text-ink font-extrabold text-sm transition-all cursor-pointer shrink-0"
+          >
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+            <span>Hablar por WhatsApp</span>
+          </button>
+        </div>
+        <p id="sales-contact-status" class="mt-3 text-sm text-slate-400" role="status">Cargando contacto comercial…</p>
+        <p id="selected-plan-hint" class="hidden mt-3 text-xs font-semibold text-brand"></p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-line">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
+      <p>© 2026 ventasya.online. Todos los derechos reservados.</p>
+      <div class="flex items-center gap-5">
+        <a href="/panel" class="hover:text-brand transition-colors">Panel Tienda</a>
+        <a href="#inicio" class="hover:text-brand transition-colors">Volver arriba ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const stepDetails = {
+      1: {
+        icon: "user-check",
+        title: "Paso 1: Configuración inicial en minutos",
+        desc: "Recibes tu acceso al panel administrador y tu link público listo para personalizar."
+      },
+      2: {
+        icon: "package-plus",
+        title: "Paso 2: Sube tus productos sin límites técnicos",
+        desc: "Añade fotos, precios, categorías y descripciones; actívalos o ocúltalos con un clic."
+      },
+      3: {
+        icon: "share-2",
+        title: "Paso 3: Vende directo en tu WhatsApp",
+        desc: "Comparte tu enlace en redes y recibe pedidos armados, claros y listos para cobrar."
+      }
+    };
+
+    function selectStep(stepNum) {
+      document.querySelectorAll(".step-card").forEach(card => {
+        const isCurrent = Number(card.dataset.step) === stepNum;
+        card.classList.toggle("border-2", isCurrent);
+        card.classList.toggle("border-brand", isCurrent);
+        card.classList.toggle("border", !isCurrent);
+        card.classList.toggle("border-line", !isCurrent);
+        const tag = card.querySelector(".step-tag");
+        if (tag) tag.classList.toggle("hidden", !isCurrent);
+      });
+
+      const info = stepDetails[stepNum];
+      if (info) {
+        document.getElementById("step-detail-title").textContent = info.title;
+        document.getElementById("step-detail-desc").textContent = info.desc;
+        const iconEl = document.getElementById("step-detail-icon");
+        const icon = document.createElement("i");
+        icon.dataset.lucide = info.icon;
+        icon.className = "w-5 h-5";
+        iconEl.replaceChildren(icon);
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // 3. SWITCH DE PRECIOS (MENSUAL / ANUAL) Y FAQ
+    // =========================================================================
+    let selectedPlanName = "";
+    let selectedDomainExt = ".shop";
+    let requestedDomain = "";
+
+    function getSanitizedDomainSlug() {
+      const raw = (document.getElementById("domain-name-input")?.value || "").toLowerCase();
+      return raw.replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "");
+    }
+
+    function updateDomainPreview() {
+      const slug = getSanitizedDomainSlug();
+      const preview = document.getElementById("domain-live-preview");
+      if (preview) preview.textContent = slug ? `https://${slug}${selectedDomainExt}` : "Escribe el nombre del dominio";
+    }
+
+    function setDomainExt(ext) {
+      selectedDomainExt = ext;
+      const btnShop = document.getElementById("ext-shop");
+      const btnStore = document.getElementById("ext-store");
+      btnShop.className = `px-2.5 py-1 rounded-md text-xs font-extrabold transition-all cursor-pointer ${
+        ext === ".shop" ? "bg-brand text-ink" : "text-slate-300 hover:text-white"
+      }`;
+      btnStore.className = `px-2.5 py-1 rounded-md text-xs font-extrabold transition-all cursor-pointer ${
+        ext === ".store" ? "bg-brand text-ink" : "text-slate-300 hover:text-white"
+      }`;
+      updateDomainPreview();
+    }
+
+    function updateContactHint() {
+      const hint = document.getElementById("selected-plan-hint");
+      const parts = [];
+      if (selectedPlanName) parts.push(`Plan: ${selectedPlanName}`);
+      if (requestedDomain) parts.push(`Dominio: ${requestedDomain}`);
+      if (parts.length > 0) {
+        hint.textContent = parts.join(" • ");
+        hint.classList.remove("hidden");
+      }
+    }
+
+    function requestDomain() {
+      const slug = getSanitizedDomainSlug();
+      if (!slug) {
+        document.getElementById("domain-name-input").focus();
+        return;
+      }
+      requestedDomain = `${slug}${selectedDomainExt}`;
+      const storeInput = document.getElementById("lead-store-name");
+      if (storeInput && !storeInput.value.trim()) {
+        storeInput.value = slug;
+      }
+      updateContactHint();
+      document.getElementById("contacto")?.scrollIntoView({ behavior: "smooth" });
+    }
+
+    let selectedBillingMode = "monthly";
+
+    function setBilling(mode) {
+      selectedBillingMode = mode;
+      const buttons = {
+        monthly: document.getElementById("bill-monthly"),
+        annual: document.getElementById("bill-annual"),
+        lifetime: document.getElementById("bill-lifetime")
+      };
+
+      Object.entries(buttons).forEach(([key, btn]) => {
+        if (!btn) return;
+        const active = key === mode;
+        btn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${
+          active ? "bg-brand text-ink" : "text-slate-300 hover:text-white"
+        }`;
+      });
+
+      document.querySelectorAll(".plan-price").forEach(el => {
+        el.textContent = el.dataset[mode] || el.dataset.monthly;
+      });
+      document.querySelectorAll(".plan-period").forEach(el => {
+        el.textContent = mode === "lifetime" ? " pago único" : (mode === "annual" ? " /año" : " /mes");
+      });
+      document.querySelectorAll(".plan-subtext").forEach(el => {
+        const sub = el.dataset[mode];
+        if (sub) {
+          el.textContent = sub;
+          el.classList.remove("hidden");
+        } else {
+          el.textContent = "";
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    function prefillPlan(planName) {
+      selectedPlanName = planName;
+      updateContactHint();
+    }
+
+    function toggleFaq(btn) {
+      const item = btn.closest(".faq-item");
+      const isOpen = item.getAttribute("data-open") === "true";
+      document.querySelectorAll(".faq-item").forEach(el => el.setAttribute("data-open", "false"));
+      item.setAttribute("data-open", String(!isOpen));
+    }
+
+    let salesPhone = "";
+
+    async function loadSalesContact() {
+      const status = document.getElementById("sales-contact-status");
+      const button = document.getElementById("sales-contact-button");
+      try {
+        const response = await fetch("/api/config", { cache: "no-store" });
+        if (!response.ok) throw new Error("Configuración no disponible");
+        const { salesWhatsapp } = await response.json();
+        if (!/^[1-9]\d{7,14}$/.test(salesWhatsapp || "")) throw new Error("Contacto sin configurar");
+        salesPhone = salesWhatsapp;
+        button.disabled = false;
+        status.hidden = true;
+      } catch {
+        status.textContent = "El contacto comercial no está disponible en este momento.";
+      }
+    }
+
+    function contactViaWhatsapp() {
+      if (!salesPhone) return;
+      const storeName = document.getElementById("lead-store-name").value.trim();
+      const modeLabels = { monthly: "Mensual", annual: "Anual", lifetime: "Permanente" };
+      let msg = "Hola, quiero ventasya.online";
+      if (selectedPlanName) msg += ` (Plan ${selectedPlanName} - ${modeLabels[selectedBillingMode] || "Mensual"})`;
+      if (storeName) msg += ` para mi tienda "${storeName}"`;
+      if (requestedDomain) msg += ` con dominio ${requestedDomain}`;
+      window.open(`https://wa.me/${salesPhone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+
+    // =========================================================================
+    // ANIMACIONES Y NAVEGACIÓN
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      loadSalesContact();
+      if (window.lucide) lucide.createIcons();
+
+      // Menú móvil
+      const toggle = document.getElementById("menu-toggle");
+      const menu = document.getElementById("mobile-menu");
+      toggle.addEventListener("click", () => {
+        const open = menu.classList.toggle("hidden") === false;
+        toggle.setAttribute("aria-expanded", String(open));
+      });
+      menu.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          menu.classList.add("hidden");
+          toggle.setAttribute("aria-expanded", "false");
+        });
+      });
+
+      // Barra de progreso de scroll
+      const progress = document.getElementById("scroll-progress");
+      window.addEventListener("scroll", () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+        progress.style.width = `${pct}%`;
+      }, { passive: true });
+
+      // Scroll reveal con IntersectionObserver
+      if (!("IntersectionObserver" in window)) {
+        document.querySelectorAll(".reveal").forEach(el => el.classList.add("is-visible"));
+        return;
+      }
+      const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll(".reveal").forEach(el => revealObserver.observe(el));
+
+    });
+  </script>
+</body>
+</html>
+
+
